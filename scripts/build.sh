@@ -333,16 +333,29 @@ build_device() {
     echo "   Building signed bundle template..." >&2
     local ARM64_BUILD="$BUILD_DIR/arm64"
 
-    local SIGNING_FLAGS=(
-        CODE_SIGN_IDENTITY="Apple Development"
-        "DEVELOPMENT_TEAM=$APPLE_TEAM_ID"
-    )
+    local SIGNING_FLAGS=()
+    # CI can produce an unsigned universal IPA for Sideloadly. Sideloadly
+    # applies the user's own development signature before installation, so no
+    # Apple certificate or provisioning profile is stored in the repository.
+    if [[ "${HADASHBOARD_UNSIGNED:-NO}" == "YES" ]]; then
+        SIGNING_FLAGS=(
+            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGN_IDENTITY=""
+        )
+    else
+        SIGNING_FLAGS=(
+            CODE_SIGN_IDENTITY="Apple Development"
+            "DEVELOPMENT_TEAM=$APPLE_TEAM_ID"
+        )
+    fi
     local PROVISIONING_UPDATE_FLAGS=()
     local DEVICE_DESTINATION_FLAGS=()
     local APP_STORE_CONNECT_FLAGS=()
     local SIGNING_STYLE="${HADASHBOARD_FORCE_SIGNING_STYLE:-${HADASHBOARD_SIGNING_STYLE:-manual}}"
     local SIGNING_DEVICE_ID="${HADASHBOARD_FORCE_SIGNING_DEVICE_ID:-${HADASHBOARD_SIGNING_DEVICE_ID:-}}"
-    if [[ "$SIGNING_STYLE" == "automatic" ]]; then
+    if [[ "${HADASHBOARD_UNSIGNED:-NO}" == "YES" ]]; then
+        : # CODE_SIGNING_ALLOWED=NO above; Sideloadly will sign the IPA.
+    elif [[ "$SIGNING_STYLE" == "automatic" ]]; then
         # Use when a newly connected device is absent from the named local
         # profile. This permits Xcode to fetch/create a matching development
         # profile for the user-selected team during an authorized deployment.

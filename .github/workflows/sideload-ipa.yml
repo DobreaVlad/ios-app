@@ -1,0 +1,61 @@
+name: Build Sideloadly IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-unsigned-ipa:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Select Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode.app 2>/dev/null | head -1)
+          test -d "$XCODE"
+          echo "XCODE_PATH=$XCODE" >> "$GITHUB_ENV"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Download iOS 9 SDK stubs
+        env:
+          STUBS_SHA256: 7b89a8882d60246b0ba53ed4a61363a0cbcad648e5b36874940bf4ee400c2dfc
+        run: |
+          set -euo pipefail
+          STUBS_DIR="$RUNNER_TEMP/xcode13-sdk-stubs"
+          mkdir -p "$STUBS_DIR"
+          curl --fail --location --retry 3 \
+            --output "$STUBS_DIR/iPhoneOS-armv7-stubs.tar.gz" \
+            https://github.com/ha-dashboard/ios-app/releases/download/xcode13-sdk-stubs-v1/iPhoneOS-armv7-stubs.tar.gz
+          echo "$STUBS_SHA256  $STUBS_DIR/iPhoneOS-armv7-stubs.tar.gz" | shasum -a 256 -c -
+          tar xzf "$STUBS_DIR/iPhoneOS-armv7-stubs.tar.gz" -C "$STUBS_DIR"
+          echo "XCODE13_SDK_PATH=$STUBS_DIR/iPhoneOS.sdk" >> "$GITHUB_ENV"
+
+      - name: Build unsigned universal IPA
+        env:
+          HADASHBOARD_UNSIGNED: YES
+        run: |
+          set -euo pipefail
+          scripts/build.sh device
+          mkdir Payload
+          cp -R "build/universal/HA Dashboard.app" Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload HADashboard-custom.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HADashboard-custom-ipa
+          path: HADashboard-custom.ipa
+          if-no-files-found: error
+          retention-days: 14
