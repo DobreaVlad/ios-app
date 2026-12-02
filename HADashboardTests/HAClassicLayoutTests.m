@@ -863,6 +863,31 @@ isFullWidthItemAtIndexPath:(NSIndexPath *)indexPath {
     return [HALovelaceParser dashboardConfigFromView:dashboard.views.firstObject columns:3];
 }
 
+/// A glance card in a Sections view owns only the entities listed on that
+/// card. Other cards in the same HA section must not appear as extra glance
+/// items after the parser merges the section into one native column.
+- (void)testSectionsView_glanceKeepsItsOwnEntityList {
+    HADashboardConfig *config = [self sectionsConfigWithCards:@[
+        @{@"type": @"heading", @"heading": @"Weather"},
+        @{@"type": @"glance", @"title": @"Forecast", @"columns": @2,
+          @"show_name": @NO,
+          @"entities": @[@{@"entity": @"sensor.forecast_one"},
+                          @{@"entity": @"sensor.forecast_two"}]},
+        @{@"type": @"tile", @"entity": @"sensor.outdoor_temperature"},
+    ]];
+
+    HADashboardConfigSection *section = config.sections.firstObject;
+    XCTAssertEqualObjects(section.entityIds, (@[@"sensor.forecast_one", @"sensor.forecast_two", @"sensor.outdoor_temperature"]));
+    XCTAssertEqual(section.items.count, 2u);
+
+    HADashboardConfigItem *glance = section.items.firstObject;
+    XCTAssertEqualObjects(glance.cardType, @"glance");
+    XCTAssertEqualObjects(glance.entitiesSection.entityIds, (@[@"sensor.forecast_one", @"sensor.forecast_two"]));
+    XCTAssertEqualObjects(glance.customProperties[@"glance_title"], @"Forecast");
+    XCTAssertEqualObjects(glance.customProperties[@"columns"], @2);
+    XCTAssertEqualObjects(glance.customProperties[@"show_name"], @NO);
+}
+
 /// The reporter's section: the first heading is the section header, the second
 /// is a full-width heading item between the two tiles, in card order.
 - (void)testSectionsView_twoHeadings_secondIsStandaloneHeadingBetweenTiles {

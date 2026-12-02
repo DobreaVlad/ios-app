@@ -342,18 +342,26 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
             NSMutableArray<HADashboardConfigItem *> *mergedItems = [NSMutableArray array];
             NSMutableArray<NSString *> *mergedEntityIds = [NSMutableArray array];
             for (HADashboardConfigSection *cs in cardSections) {
-                // For composite cards (entities, badges, mini-graph), create a single item referencing the sub-section
+                // For composite cards, create a single item referencing the sub-section.
+                // A sections view merges every card into one column section, but
+                // each composite must retain its own entity list. In particular,
+                // a glance card must not render the entities of the cards that
+                // follow it in the same HA section.
                 // Check the section cardType OR the first item's cardType for composite routing
                 NSString *effectiveCardType = cs.cardType;
                 if (cs.items.count > 0) {
                     NSString *firstItemType = cs.items.firstObject.cardType;
-                    if ([firstItemType isEqualToString:@"entities"] || [firstItemType isEqualToString:@"badges"] || [firstItemType isEqualToString:@"graph"]) {
+                    if ([firstItemType isEqualToString:@"entities"] ||
+                        [firstItemType isEqualToString:@"badges"] ||
+                        [firstItemType isEqualToString:@"graph"] ||
+                        [firstItemType isEqualToString:@"glance"]) {
                         effectiveCardType = firstItemType;
                     }
                 }
                 BOOL isCompositeCard = ([effectiveCardType isEqualToString:@"entities"] ||
                                         [effectiveCardType containsString:@"badge"] ||
-                                        [effectiveCardType isEqualToString:@"graph"]) && cs.entityIds.count > 0;
+                                        [effectiveCardType isEqualToString:@"graph"] ||
+                                        [effectiveCardType isEqualToString:@"glance"]) && cs.entityIds.count > 0;
                 if (isCompositeCard) {
                     HADashboardConfigItem *item = [[HADashboardConfigItem alloc] init];
                     item.entityId = cs.entityIds.firstObject;
@@ -369,6 +377,9 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
                     item.entitiesSection = cs;
                     if (cs.items.count > 0) {
                         item.visibilityConditions = cs.items.firstObject.visibilityConditions;
+                        if (cs.items.firstObject.customProperties.count > 0) {
+                            item.customProperties = [cs.items.firstObject.customProperties copy];
+                        }
                     }
                     // For composite cards inside grids with headings, set headingIcon
                     // so the cell renders the heading ABOVE the card (not as internal title).
@@ -376,7 +387,9 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
                     // the headingIcon mechanism — clearing cs.title would lose the name.
                     BOOL isGraphCard = [item.cardType isEqualToString:@"graph"];
                     if (!isGraphCard && cs.icon.length > 0 && item.displayName.length > 0) {
-                        item.customProperties = @{@"headingIcon": cs.icon};
+                        NSMutableDictionary *props = [item.customProperties mutableCopy] ?: [NSMutableDictionary dictionary];
+                        props[@"headingIcon"] = cs.icon;
+                        item.customProperties = [props copy];
                         // Clear the section title so it doesn't also show inside the card
                         cs.title = nil;
                     }
