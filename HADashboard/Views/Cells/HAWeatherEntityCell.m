@@ -367,15 +367,17 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
     self.forecastHeightConstraint.constant = kForecastRowHeight;
 
     NSDateFormatter *dayFormatter = [[NSDateFormatter alloc] init];
-    // Pin to UTC: forecast datetimes are ISO 8601 with an explicit UTC
-    // offset (see -[HAWeatherHelper fetchForecastForEntity:...] and the
-    // matching test fixture), so formatting in the device's local time zone
-    // could shift a near-midnight forecast entry onto the wrong weekday
-    // depending on where the device/simulator is. Locale is left as the
-    // device default so the weekday abbreviation still localizes normally;
-    // only the time zone (which affects correctness, not language) is fixed.
-    dayFormatter.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
-    [dayFormatter setDateFormat:@"EEE"];
+    // Daily forecasts use UTC so a near-midnight entry cannot move to the
+    // wrong weekday. Hourly forecasts intentionally use the device timezone,
+    // matching the hour shown by Home Assistant's desktop card.
+    dayFormatter.timeZone = [self.forecastType isEqualToString:@"hourly"]
+        ? [NSTimeZone localTimeZone]
+        : [NSTimeZone timeZoneForSecondsFromGMT:0];
+    if ([self.forecastType isEqualToString:@"hourly"]) {
+        [dayFormatter setDateFormat:@"h:mm a"];
+    } else {
+        [dayFormatter setDateFormat:@"EEE"];
+    }
 
     NSString *unit = [entity weatherTemperatureUnit] ?: @"°";
     NSString *tempFormat = self.roundTemperature ? @"%.0f%@" : @"%.1f%@";
