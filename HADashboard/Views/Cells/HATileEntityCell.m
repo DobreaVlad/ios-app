@@ -35,6 +35,13 @@
 @property (nonatomic, strong) UIStackView *featuresStack;
 @property (nonatomic, strong) NSArray<HATileFeatureView *> *featureViews;
 @property (nonatomic, strong) NSLayoutConstraint *featuresTopConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *featuresLeadingConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *featuresTrailingConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *featuresInlineCenterYConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *featuresInlineWidthConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *tileNameTrailingConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *inlineNameConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *inlineFeaturesTrailingConstraint;
 @end
 
 @implementation HATileEntityCell
@@ -55,6 +62,9 @@
     // Don't add features height in compact mode
     if ([configItem.customProperties[@"compact"] boolValue]) {
         return [self compactHeight];
+    }
+    if ([configItem.customProperties[@"features_position"] isEqualToString:@"inline"]) {
+        return [self preferredHeight];
     }
     CGFloat featureHeight = 0;
     for (NSDictionary *f in features) {
@@ -127,7 +137,7 @@
         [self.tileIconLabel.centerYAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:tileAreaCenterY],
         [self.tileIconLabel.widthAnchor constraintEqualToConstant:iconWidth],
         [self.tileNameLabel.leadingAnchor constraintEqualToAnchor:self.tileIconBadge.trailingAnchor constant:10],
-        [self.tileNameLabel.trailingAnchor constraintLessThanOrEqualToAnchor:self.contentView.trailingAnchor constant:-padding],
+        self.tileNameTrailingConstraint = [self.tileNameLabel.trailingAnchor constraintLessThanOrEqualToAnchor:self.contentView.trailingAnchor constant:-padding],
         [self.tileNameLabel.bottomAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:tileAreaCenterY - 1],
         [self.tileStateLabel.leadingAnchor constraintEqualToAnchor:self.tileNameLabel.leadingAnchor],
         [self.tileStateLabel.trailingAnchor constraintLessThanOrEqualToAnchor:self.contentView.trailingAnchor constant:-padding],
@@ -165,13 +175,26 @@
     self.featuresStack.spacing = 4;
     self.featuresStack.translatesAutoresizingMaskIntoConstraints = NO;
     self.featuresStack.hidden = YES;
+    self.featuresStack.axis = UILayoutConstraintAxisVertical;
+    self.featuresTopConstraint.active = YES;
+    self.featuresLeadingConstraint.active = YES;
+    self.featuresTrailingConstraint.active = YES;
+    self.featuresInlineCenterYConstraint.active = NO;
+    self.featuresInlineWidthConstraint.active = NO;
+    self.tileNameTrailingConstraint.active = YES;
+    self.inlineNameConstraint.active = NO;
+    self.inlineFeaturesTrailingConstraint.active = NO;
     [self.contentView addSubview:self.featuresStack];
 
     self.featuresTopConstraint = [self.featuresStack.topAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:72];
+    self.featuresLeadingConstraint = [self.featuresStack.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor];
+    self.featuresTrailingConstraint = [self.featuresStack.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor];
+    self.featuresInlineCenterYConstraint = [self.featuresStack.centerYAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:36];
+    self.featuresInlineWidthConstraint = [self.featuresStack.widthAnchor constraintEqualToConstant:84];
     [NSLayoutConstraint activateConstraints:@[
         self.featuresTopConstraint,
-        [self.featuresStack.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
-        [self.featuresStack.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
+        self.featuresLeadingConstraint,
+        self.featuresTrailingConstraint,
     ]];
 
     // Icon tap gesture: separate from cell selection to support icon_tap_action.
@@ -548,6 +571,25 @@ static UIColor *HAEntitylessButtonIconColor(NSDictionary *props) {
         if (views.count > 0) {
             self.featureViews = [views copy];
             self.featuresStack.hidden = NO;
+            if ([configItem.customProperties[@"features_position"] isEqualToString:@"inline"]) {
+                self.featuresStack.axis = UILayoutConstraintAxisHorizontal;
+                self.featuresTopConstraint.active = NO;
+                self.featuresLeadingConstraint.active = NO;
+                self.featuresTrailingConstraint.active = NO;
+                self.featuresInlineCenterYConstraint.active = YES;
+                self.featuresInlineWidthConstraint.active = YES;
+                self.featuresInlineWidthConstraint.constant = MAX(84.0, MIN(220.0, 84.0 * views.count));
+                self.tileNameTrailingConstraint.active = NO;
+                self.inlineFeaturesTrailingConstraint =
+                    [self.featuresStack.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-8];
+                self.inlineNameConstraint =
+                    [self.tileNameLabel.trailingAnchor constraintLessThanOrEqualToAnchor:self.featuresStack.leadingAnchor constant:-8];
+                [NSLayoutConstraint activateConstraints:@[
+                    self.inlineFeaturesTrailingConstraint,
+                    self.inlineNameConstraint,
+                ]];
+                self.tileNameLabel.numberOfLines = 1;
+            }
         } else {
             self.featuresStack.hidden = YES;
         }
