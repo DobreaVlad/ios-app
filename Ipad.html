@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Home Assistant</title>
+  <style>
+    html, body, iframe {
+      width: 100%; height: 100%; margin: 0; border: 0; overflow: hidden;
+      background: #111;
+    }
+    body { padding: env(safe-area-inset-top) env(safe-area-inset-right)
+                 env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    #dashboard { display: block; }
+    #fallback {
+      display: none; position: fixed; inset: 0; padding: 24px;
+      color: #fff; background: #111; font: 16px -apple-system, Helvetica, Arial, sans-serif;
+    }
+    #fallback a { color: #7db7ff; }
+  </style>
+</head>
+<body>
+  <!-- Loading Lovelace itself keeps this page identical to the PC dashboard. -->
+  <iframe id="dashboard" src="/lovelace" title="Home Assistant dashboard"></iframe>
+  <div id="fallback">
+    <p>Home Assistant could not be loaded.</p>
+    <p><a href="/lovelace">Open the dashboard</a></p>
+  </div>
+  <script>
+    (function () {
+      var frame = document.getElementById('dashboard');
+      var fallback = document.getElementById('fallback');
+      var timer = setTimeout(function () {
+        if (!frame.contentWindow || frame.contentWindow.length === 0) {
+          fallback.style.display = 'block';
+        }
+      }, 12000);
+      frame.onload = function () { clearTimeout(timer); };
+    }());
+  </script>
+</body>
+</html>
