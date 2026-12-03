@@ -42,6 +42,8 @@
 @property (nonatomic, strong) NSLayoutConstraint *tileNameTrailingConstraint;
 @property (nonatomic, strong) NSLayoutConstraint *inlineNameConstraint;
 @property (nonatomic, strong) NSLayoutConstraint *inlineFeaturesTrailingConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *tileIconBadgeCenterConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *tileIconLabelCenterConstraint;
 @end
 
 @implementation HATileEntityCell
@@ -130,11 +132,11 @@
     self.tileStateTopConstraint = [self.tileStateLabel.topAnchor constraintEqualToAnchor:self.tileNameLabel.bottomAnchor constant:2];
     self.normalConstraints = @[
         [self.tileIconBadge.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:10],
-        [self.tileIconBadge.centerYAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:tileAreaCenterY],
+        self.tileIconBadgeCenterConstraint = [self.tileIconBadge.centerYAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:tileAreaCenterY],
         [self.tileIconBadge.widthAnchor constraintEqualToConstant:iconWidth],
         [self.tileIconBadge.heightAnchor constraintEqualToConstant:iconWidth],
         [self.tileIconLabel.centerXAnchor constraintEqualToAnchor:self.tileIconBadge.centerXAnchor],
-        [self.tileIconLabel.centerYAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:tileAreaCenterY],
+        self.tileIconLabelCenterConstraint = [self.tileIconLabel.centerYAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:tileAreaCenterY],
         [self.tileIconLabel.widthAnchor constraintEqualToConstant:iconWidth],
         [self.tileNameLabel.leadingAnchor constraintEqualToAnchor:self.tileIconBadge.trailingAnchor constant:10],
         self.tileNameTrailingConstraint = [self.tileNameLabel.trailingAnchor constraintLessThanOrEqualToAnchor:self.contentView.trailingAnchor constant:-padding],
@@ -211,6 +213,15 @@
 
 - (void)layoutSubviews {
     [super layoutSubviews];
+    if (!self.isCompact && !self.isVertical && self.tileIconBadgeCenterConstraint) {
+        BOOL hasBottomFeatures = !self.featuresStack.hidden &&
+            self.featuresStack.axis == UILayoutConstraintAxisVertical;
+        CGFloat centerY = hasBottomFeatures ? 36.0 : (self.contentView.bounds.size.height / 2.0);
+        if (centerY > 0) {
+            self.tileIconBadgeCenterConstraint.constant = centerY;
+            self.tileIconLabelCenterConstraint.constant = centerY;
+        }
+    }
     UIColor *iconColor = self.tileIconLabel.textColor ?: [HATheme accentColor];
     self.tileIconBadge.backgroundColor = [iconColor colorWithAlphaComponent:0.14];
     if (!self.scalesButtonIcon) return;
