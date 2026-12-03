@@ -7,6 +7,11 @@
 @interface HASliderFeatureView ()
 @property (nonatomic, strong) UISlider *slider;
 @property (nonatomic, strong) UILabel *valueLabel;
+@property (nonatomic, strong) UIStackView *buttonsStack;
+@property (nonatomic, strong) UILabel *buttonValueLabel;
+@property (nonatomic, assign) CGFloat numericMin;
+@property (nonatomic, assign) CGFloat numericMax;
+@property (nonatomic, assign) CGFloat numericStep;
 @property (nonatomic, assign) BOOL isTracking;  // Suppress external updates while user is dragging
 @property (nonatomic, copy) NSString *valueSuffix; // Stored for drag display (fix #7)
 @end
@@ -46,6 +51,38 @@
     [self.valueLabel setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
     [self addSubview:self.valueLabel];
 
+    self.buttonsStack = [[UIStackView alloc] init];
+    self.buttonsStack.translatesAutoresizingMaskIntoConstraints = NO;
+    self.buttonsStack.axis = UILayoutConstraintAxisHorizontal;
+    self.buttonsStack.alignment = UIStackViewAlignmentCenter;
+    self.buttonsStack.distribution = UIStackViewDistributionFillEqually;
+    self.buttonsStack.spacing = 8;
+    self.buttonsStack.hidden = YES;
+
+    UIButton *minusButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    [minusButton setTitle:@"−" forState:UIControlStateNormal];
+    minusButton.titleLabel.font = [UIFont systemFontOfSize:20 weight:UIFontWeightMedium];
+    minusButton.accessibilityLabel = @"Decrease value";
+    minusButton.tag = -1;
+    [minusButton addTarget:self action:@selector(numericButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
+
+    self.buttonValueLabel = [[UILabel alloc] init];
+    self.buttonValueLabel.textAlignment = NSTextAlignmentCenter;
+    self.buttonValueLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
+    self.buttonValueLabel.textColor = [HATheme secondaryTextColor];
+
+    UIButton *plusButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    [plusButton setTitle:@"+" forState:UIControlStateNormal];
+    plusButton.titleLabel.font = [UIFont systemFontOfSize:20 weight:UIFontWeightMedium];
+    plusButton.accessibilityLabel = @"Increase value";
+    plusButton.tag = 1;
+    [plusButton addTarget:self action:@selector(numericButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
+
+    [self.buttonsStack addArrangedSubview:minusButton];
+    [self.buttonsStack addArrangedSubview:self.buttonValueLabel];
+    [self.buttonsStack addArrangedSubview:plusButton];
+    [self addSubview:self.buttonsStack];
+
     // Fix #5: use DefaultHigh instead of Required for height constraint
     NSLayoutConstraint *heightConstraint = [self.heightAnchor constraintEqualToConstant:[HASliderFeatureView preferredHeight]];
     heightConstraint.priority = UILayoutPriorityDefaultHigh;
@@ -57,6 +94,9 @@
         [self.valueLabel.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-12],
         [self.valueLabel.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
         [self.valueLabel.widthAnchor constraintGreaterThanOrEqualToConstant:36],
+        [self.buttonsStack.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:8],
+        [self.buttonsStack.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-8],
+        [self.buttonsStack.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
         heightConstraint,
     ]];
 }
@@ -111,6 +151,10 @@
     }
 
     self.valueSuffix = suffix; // Fix #7: store suffix for drag display
+    self.numericMin = min;
+    self.numericMax = max;
+    self.numericStep = [entity.attributes[@"step"] floatValue];
+    if (self.numericStep <= 0) self.numericStep = 1.0;
     self.slider.minimumValue = min;
     self.slider.maximumValue = max;
     if (!self.isTracking) {
@@ -120,9 +164,17 @@
     // Format value label
     if ([suffix length] > 0) {
         self.valueLabel.text = [NSString stringWithFormat:@"%.0f%@", value, suffix];
+        self.buttonValueLabel.text = [NSString stringWithFormat:@"%.1f%@", value, suffix];
     } else {
         self.valueLabel.text = [NSString stringWithFormat:@"%.0f", value];
+        self.buttonValueLabel.text = [NSString stringWithFormat:@"%.1f", value];
     }
+
+    BOOL buttonsStyle = [type isEqualToString:@"numeric-input"] &&
+        [config[@"style"] isEqualToString:@"buttons"];
+    self.slider.hidden = buttonsStyle;
+    self.valueLabel.hidden = buttonsStyle;
+    self.buttonsStack.hidden = !buttonsStyle;
 
     // Tint: use entity accent color when active
     UIColor *tintColor = [entity isOn] || [entity.state isEqualToString:@"open"]
@@ -133,6 +185,11 @@
     // Disable when entity unavailable
     BOOL available = entity.isAvailable;
     self.slider.enabled = available;
+    for (UIView *view in self.buttonsStack.arrangedSubviews) {
+        if ([view isKindOfClass:[UIButton class]]) {
+            ((UIButton *)view).enabled = available;
+        }
+    }
     self.alpha = available ? 1.0 : 0.4;
 }
 
@@ -202,6 +259,25 @@
     if (self.serviceCallBlock && service && domain && data) {
         self.serviceCallBlock(service, domain, data);
     }
+}
+
+- (void)numericButtonTapped:(UIButton *)sender {
+    if (![self.featureType isEqualToString:@"numeric-input"] || !self.entity.entityId) return;
+
+    CGFloat value = [self.entity.state floatValue] + (sender.tag * self.numericStep);
+    value = MIN(MAX(value, self.numericMin), self.numericMax);
+    CGFloat decimals = self.numericStep < 1.0 ? 1.0 : 0.0;
+    value = round(value / self.numericStep) * self.numericStep;
+    NSString *suffix = self.valueSuffix ?: @"";
+    self.buttonValueLabel.text = decimals > 0
+        ? [NSString stringWithFormat:@"%.1f%@", value, suffix]
+        : [NSString stringWithFormat:@"%.0f%@", value, suffix];
+
+    if (self.serviceCallBlock) {
+        self.serviceCallBlock(@"set_value", @"number", @{@"entity_id": self.entity.entityId,
+                                                            @"value": @(value)});
+    }
+    [HAHaptics lightImpact];
 }
 
 @end
