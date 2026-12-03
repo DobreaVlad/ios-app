@@ -63,8 +63,81 @@ static NSDictionary *HACompatibleCard(NSDictionary *card) {
     if (type.length == 0) return card;
 
     NSString *nativeType = nil;
+    NSArray *vevorCards = nil;
     if ([type isEqualToString:@"custom:weather-forecast-card"]) {
         nativeType = @"weather-forecast";
+    } else if ([type isEqualToString:@"custom:vevor-blynk-card"]) {
+        // The native iPad app cannot execute Lovelace JavaScript custom cards.
+        // Rebuild this card from native tile cards so controls use the same
+        // working numeric-input and toggle implementations as HA's official
+        // cards on older iOS/WebKit versions.
+        nativeType = @"vertical-stack";
+        NSMutableArray *cards = [NSMutableArray array];
+        NSDictionary *labels = @{
+            @"main_temperature": @"Temperature",
+            @"thermostat": @"Target value",
+            @"speed": @"Vevor speed",
+            @"heater": @"Heater state",
+            @"mode": @"Control mode"
+        };
+        NSString *modeEntity = HASafeDictStringOrNil(card, @"mode");
+        NSString *graphEntity = HASafeDictStringOrNil(card, @"graph_entity");
+        if (graphEntity.length == 0) graphEntity = HASafeDictStringOrNil(card, @"main_temperature");
+        NSString *outsideGraphEntity = HASafeDictStringOrNil(card, @"outside_graph_entity");
+        if (outsideGraphEntity.length == 0) outsideGraphEntity = @"weather.met_no_46_809522487703276_23_573234587961565";
+        NSNumber *graphHours = [card[@"graph_hours"] isKindOfClass:[NSNumber class]] ? card[@"graph_hours"] : @6;
+        for (NSString *key in @[@"main_temperature", @"thermostat", @"speed", @"heater", @"mode"]) {
+            NSString *entity = HASafeDictStringOrNil(card, key);
+            if (entity.length > 0) {
+                if ([key isEqualToString:@"main_temperature"]) {
+                    [cards addObject:@{
+                        @"type": @"sensor",
+                        @"entity": graphEntity,
+                        @"graph": @"line",
+                        @"detail": @1,
+                        @"name": @"",
+                        @"hours_to_show": graphHours,
+                        @"limits": @{ @"min": @10, @"max": @30 },
+                        @"grid_options": @{ @"columns": @"full", @"rows": @3 }
+                    }];
+                    [cards addObject:@{
+                        @"type": @"sensor",
+                        @"entity": outsideGraphEntity,
+                        @"graph": @"line",
+                        @"detail": @1,
+                        @"name": @"Outside temperature",
+                        @"hours_to_show": graphHours,
+                        @"limits": @{ @"min": @10, @"max": @30 },
+                        @"grid_options": @{ @"columns": @"full", @"rows": @3 }
+                    }];
+                }
+                NSMutableDictionary *tile = [@{
+                    @"type": @"tile",
+                    @"entity": entity,
+                    @"name": labels[key],
+                    @"vertical": @NO
+                } mutableCopy];
+                if ([key isEqualToString:@"speed"] || [key isEqualToString:@"thermostat"]) {
+                    tile[@"features"] = @[ @{ @"type": @"numeric-input", @"style": @"buttons" } ];
+                    tile[@"features_position"] = @"inline";
+                } else if ([key isEqualToString:@"heater"]) {
+                    tile[@"features"] = @[ @{ @"type": @"toggle" } ];
+                    tile[@"features_position"] = @"inline";
+                }
+                NSDictionary *nativeCard = [tile copy];
+                if ([key isEqualToString:@"thermostat"] && modeEntity.length > 0) {
+                    nativeCard = @{ @"type": @"conditional",
+                                    @"conditions": @[ @{ @"entity": modeEntity, @"state": @"Auto" } ],
+                                    @"card": nativeCard };
+                } else if ([key isEqualToString:@"heater"] && modeEntity.length > 0) {
+                    nativeCard = @{ @"type": @"conditional",
+                                    @"conditions": @[ @{ @"entity": modeEntity, @"state": @"Manual" } ],
+                                    @"card": nativeCard };
+                }
+                [cards addObject:nativeCard];
+            }
+        }
+        if (cards.count > 0) vevorCards = [cards copy];
     } else if ([type isEqualToString:@"custom:bubble-card"] &&
                [HASafeDictStringOrNil(card, @"card_type") isEqualToString:@"button"]) {
         nativeType = @"button";
@@ -86,6 +159,7 @@ static NSDictionary *HACompatibleCard(NSDictionary *card) {
 
     NSMutableDictionary *compatible = [card mutableCopy];
     compatible[@"type"] = nativeType;
+    if (vevorCards) compatible[@"cards"] = vevorCards;
     if ([type isEqualToString:@"custom:weather-forecast-card"] &&
         !compatible[@"forecast_type"] && [compatible[@"default_forecast"] isKindOfClass:[NSString class]]) {
         compatible[@"forecast_type"] = compatible[@"default_forecast"];
@@ -2142,6 +2216,7 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
     if ([cardType containsString:@"badge"]) return YES;              // custom:badge-card
     if ([cardType isEqualToString:@"custom:mushroom-chips-card"]) return YES;
     if ([cardType containsString:@"clock-weather"]) return YES;      // custom:clock-weather-card
+    if ([cardType isEqualToString:@"custom:vevor-blynk-card"]) return YES;
     return NO;
 }
 
