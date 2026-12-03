@@ -50,6 +50,54 @@ static NSInteger HACardFeatureRows(NSUInteger featureCount, NSString *position) 
     return (below + columns - 1) / columns;
 }
 
+/// Convert common custom/legacy cards into the closest native card before the
+/// normal parser runs.  This keeps entity extraction, localization, actions,
+/// cell routing, and sections-grid sizing on one well-tested code path.
+///
+/// The original dashboard dictionary is never modified.  The raw custom type
+/// is intentionally not kept as a fallback badge because these mappings are
+/// deliberate compatibility shims, not generic approximations.
+static NSDictionary *HACompatibleCard(NSDictionary *card) {
+    if (![card isKindOfClass:[NSDictionary class]]) return card;
+    NSString *type = HASafeDictStringOrNil(card, @"type");
+    if (type.length == 0) return card;
+
+    NSString *nativeType = nil;
+    if ([type isEqualToString:@"custom:weather-forecast-card"]) {
+        nativeType = @"weather-forecast";
+    } else if ([type isEqualToString:@"custom:bubble-card"] &&
+               [HASafeDictStringOrNil(card, @"card_type") isEqualToString:@"button"]) {
+        nativeType = @"button";
+    } else if ([type isEqualToString:@"bar-gauge"]) {
+        nativeType = @"gauge";
+    } else if ([type isEqualToString:@"trend-graph"]) {
+        nativeType = @"graph";
+    } else if ([type isEqualToString:@"distribution"]) {
+        // The distribution integration exposes an entities-like list.  The
+        // native entities card preserves every configured name and state on
+        // older iOS versions even when the chart itself is unavailable.
+        nativeType = @"entities";
+    } else if ([type isEqualToString:@"custom:horizon-card"]) {
+        // horizon-card defaults to the HA sun entity when no entity is given.
+        // Render that entity natively so the card remains visible and useful.
+        nativeType = @"entity";
+    }
+    if (!nativeType.length) return card;
+
+    NSMutableDictionary *compatible = [card mutableCopy];
+    compatible[@"type"] = nativeType;
+    if ([type isEqualToString:@"custom:weather-forecast-card"] &&
+        !compatible[@"forecast_type"] && [compatible[@"default_forecast"] isKindOfClass:[NSString class]]) {
+        compatible[@"forecast_type"] = compatible[@"default_forecast"];
+    }
+    if ([type isEqualToString:@"custom:horizon-card"] &&
+        ![compatible[@"entity"] isKindOfClass:[NSString class]]) {
+        compatible[@"entity"] = @"sun.sun";
+        if (![compatible[@"name"] isKindOfClass:[NSString class]]) compatible[@"name"] = @"Sun";
+    }
+    return [compatible copy];
+}
+
 #pragma mark - HALovelaceView
 
 @implementation HALovelaceView
@@ -669,7 +717,8 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
     NSInteger startSectionCount = sections.count;
     NSInteger startItemCount = allItems.count;
 
-    [self _processCard:card
+    NSDictionary *compatibleCard = HACompatibleCard(card);
+    [self _processCard:compatibleCard
           sectionTitle:sectionTitle
            sectionIcon:sectionIcon
                columns:maxColumns

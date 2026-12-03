@@ -262,18 +262,21 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
 
     if ([attribute isEqualToString:@"humidity"]) {
         NSNumber *humidity = [entity weatherHumidity];
-        return humidity ? [NSString stringWithFormat:@"Humidity: %.0f%%", humidity.doubleValue] : nil;
+        NSString *label = HALocalizedString(@"cell.entity_detail.weather.humidity_label", @"Humidity");
+        return humidity ? [NSString stringWithFormat:@"%@ %.0f%%", label, humidity.doubleValue] : nil;
     }
     if ([attribute isEqualToString:@"wind_speed"]) {
         NSNumber *wind = [entity weatherWindSpeed];
         if (!wind) return nil;
         NSString *bearing = [entity weatherWindBearing];
-        return bearing ? [NSString stringWithFormat:@"Wind: %.0f %@", wind.doubleValue, bearing]
-                        : [NSString stringWithFormat:@"Wind: %.0f", wind.doubleValue];
+        NSString *label = HALocalizedString(@"cell.entity_detail.weather.wind_label", @"Wind");
+        return bearing ? [NSString stringWithFormat:@"%@ %.0f %@", label, wind.doubleValue, bearing]
+                        : [NSString stringWithFormat:@"%@ %.0f", label, wind.doubleValue];
     }
     if ([attribute isEqualToString:@"pressure"]) {
         NSNumber *pressure = [entity weatherPressure];
-        return pressure ? [NSString stringWithFormat:@"Pressure: %.0f", pressure.doubleValue] : nil;
+        NSString *label = HALocalizedString(@"cell.entity_detail.weather.pressure_label", @"Pressure");
+        return pressure ? [NSString stringWithFormat:@"%@ %.0f", label, pressure.doubleValue] : nil;
     }
     if ([attribute isEqualToString:@"visibility"]) {
         NSNumber *visibility = HAAttrNumber(entity.attributes, @"visibility");

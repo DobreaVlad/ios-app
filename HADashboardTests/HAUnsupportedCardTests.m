@@ -67,15 +67,36 @@
     XCTAssertEqualObjects(placeholder.customProperties[HAUnsupportedCardTypeKey], @"some-made-up-card");
 }
 
-- (void)testUnmappedCustomCard_bubbleCard_producesPlaceholderWithRawType {
+- (void)testBubbleButtonCard_usesNativeButtonRendering {
     HADashboardConfig *config = [self configForCards:@[@{
         @"type": @"custom:bubble-card",
-        @"card_type": @"pop-up"
+        @"card_type": @"button",
+        @"entity": @"climate.air_conditioner",
+        @"grid_options": @{@"columns": @6}
     }]];
 
-    HADashboardConfigItem *placeholder = [self firstUnsupportedItemIn:config];
-    XCTAssertNotNil(placeholder, @"custom:bubble-card has no native mapping and no entity — should placeholder");
-    XCTAssertEqualObjects(placeholder.customProperties[HAUnsupportedCardTypeKey], @"custom:bubble-card");
+    HADashboardConfigItem *item = [self itemWithEntityId:@"climate.air_conditioner" in:config];
+    XCTAssertNotNil(item);
+    XCTAssertEqualObjects(item.cardType, @"button");
+    XCTAssertEqual(item.columnSpan, 6);
+    XCTAssertNil([self firstUnsupportedItemIn:config]);
+}
+
+- (void)testDashboardCompatibilityAliases_useNativeCardsAndPreserveLayout {
+    HADashboardConfig *config = [self configForCards:@[
+        @{@"type": @"custom:weather-forecast-card", @"entity": @"weather.home",
+          @"show_current": @NO, @"default_forecast": @"daily"},
+        @{@"type": @"bar-gauge", @"entity": @"sensor.power", @"min": @0, @"max": @100},
+        @{@"type": @"trend-graph", @"entity": @"sensor.temperature"},
+        @{@"type": @"distribution", @"title": @"Power", @"grid_options": @{@"columns": @"full"},
+          @"entities": @[@{@"entity": @"sensor.power", @"name": @"Power"}]}
+    ]];
+
+    HADashboardConfigItem *weather = [self itemWithEntityId:@"weather.home" in:config];
+    HADashboardConfigItem *gauge = [self itemWithEntityId:@"sensor.power" in:config];
+    XCTAssertEqualObjects(weather.cardType, @"weather-forecast");
+    XCTAssertEqualObjects(gauge.cardType, @"gauge");
+    XCTAssertNil([self firstUnsupportedItemIn:config]);
 }
 
 - (void)testPartiallySupportedCustomCard_mushroomChipsWithNoEntityChips_producesPlaceholder {
