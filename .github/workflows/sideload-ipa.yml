@@ -17,7 +17,12 @@ jobs:
 
       - name: Select Xcode
         run: |
-          XCODE=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode.app 2>/dev/null | head -1)
+          # macOS runners retain multiple Xcode 26 installations. Select the
+          # newest one so actool and the installed simulator runtimes match.
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$XCODE" ]; then
+            XCODE=/Applications/Xcode.app
+          fi
           test -d "$XCODE"
           echo "XCODE_PATH=$XCODE" >> "$GITHUB_ENV"
           sudo xcode-select -s "$XCODE"
