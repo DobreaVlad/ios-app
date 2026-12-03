@@ -47,7 +47,8 @@
 
     NSString *type = config[@"type"];
     NSString *style = config[@"style"];
-    self.isDropdownStyle = [style isEqualToString:@"dropdown"];
+    self.isDropdownStyle = [style isEqualToString:@"dropdown"] ||
+        [type isEqualToString:@"light-effect"];
 
     // Resolve modes and current mode from entity
     [self resolveModes:config entity:entity type:type];
@@ -100,6 +101,9 @@
         // Alarm modes are fixed set
         self.modes = @[@"armed_home", @"armed_away", @"armed_night", @"armed_vacation", @"disarmed"];
         self.currentMode = entity.state;
+    } else if ([type isEqualToString:@"light-effect"]) {
+        self.modes = entity.attributes[@"effect_list"];
+        self.currentMode = entity.attributes[@"effect"];
     }
 
     if (![self.modes isKindOfClass:[NSArray class]]) self.modes = @[];
@@ -273,6 +277,10 @@
             service = @"alarm_arm_vacation";
         }
         data = @{@"entity_id": entityId};
+    } else if ([type isEqualToString:@"light-effect"]) {
+        domain = @"light";
+        service = @"turn_on";
+        data = @{@"entity_id": entityId, @"effect": mode};
     }
 
     if (service && domain && data) {
@@ -318,6 +326,8 @@
                                                                            deviceClass:nil
                                                                                   attr:@"fan_mode"
                                                                                  value:mode];
+    } else if ([self.featureType isEqualToString:@"light-effect"]) {
+        return [mode stringByReplacingOccurrencesOfString:@"_" withString:@" "].capitalizedString;
     }
 
     // "heat_cool" → "Heat/Cool", "armed_home" → "Armed Home"

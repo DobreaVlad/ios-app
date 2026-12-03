@@ -41,6 +41,7 @@ static NSSet *_modeTypes;
             @"climate-preset-modes",
             @"climate-fan-modes",
             @"alarm-modes",
+            @"light-effect",
             nil];
     }
 }
