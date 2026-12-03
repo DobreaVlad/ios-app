@@ -275,6 +275,11 @@ static NSArray<UIColor *> *sColorPalette;
         }
 
         if (showGraph) {
+            HAEntity *entity = allEntities[eid];
+            // A history graph can reference an entity that is unavailable during
+            // the first dashboard refresh. Do not let that transient state crash
+            // the native iPad renderer while dereferencing the missing entity.
+            if (!entity) continue;
             [graphEntityIds addObject:eid];
 
             // Determine color for this entity
@@ -290,7 +295,6 @@ static NSArray<UIColor *> *sColorPalette;
             }
 
             // Determine label for this entity
-            HAEntity *entity = allEntities[eid];
             NSString *label = [cfg[@"name"] isKindOfClass:[NSString class]] ? cfg[@"name"] : (section.nameOverrides[eid] ?: entity.friendlyName ?: eid);
             NSString *unit = entity.unitOfMeasurement ?: @"";
 
@@ -309,8 +313,9 @@ static NSArray<UIColor *> *sColorPalette;
     // If no entity has show_graph=YES, default to first entity
     if (graphEntityIds.count == 0 && section.entityIds.count > 0) {
         NSString *eid = section.entityIds.firstObject;
-        [graphEntityIds addObject:eid];
         HAEntity *entity = allEntities[eid];
+        if (!entity) return;
+        [graphEntityIds addObject:eid];
         NSString *unit = entity.unitOfMeasurement ?: @"";
         [graphEntityInfos addObject:@{
             @"entityId": eid,
@@ -377,7 +382,7 @@ static NSArray<UIColor *> *sColorPalette;
             UIColor *color = [self colorForValue:[primary.state doubleValue]];
             self.graphView.lineColor = color;
         }
-    } else if (graphEntityIds.count == 1) {
+    } else if (graphEntityIds.count == 1 && primary) {
         // Default color based on unit (single-entity only)
         [self applyDefaultColorForUnit:primary.unitOfMeasurement ?: @""];
     }

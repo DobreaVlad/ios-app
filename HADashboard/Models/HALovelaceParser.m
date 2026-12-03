@@ -83,8 +83,6 @@ static NSDictionary *HACompatibleCard(NSDictionary *card) {
         NSString *modeEntity = HASafeDictStringOrNil(card, @"mode");
         NSString *graphEntity = HASafeDictStringOrNil(card, @"graph_entity");
         if (graphEntity.length == 0) graphEntity = HASafeDictStringOrNil(card, @"main_temperature");
-        NSString *outsideGraphEntity = HASafeDictStringOrNil(card, @"outside_graph_entity");
-        if (outsideGraphEntity.length == 0) outsideGraphEntity = @"weather.met_no_46_809522487703276_23_573234587961565";
         NSNumber *graphHours = [card[@"graph_hours"] isKindOfClass:[NSNumber class]] ? card[@"graph_hours"] : @6;
         for (NSString *key in @[@"main_temperature", @"thermostat", @"speed", @"heater", @"mode"]) {
             NSString *entity = HASafeDictStringOrNil(card, key);
@@ -96,16 +94,6 @@ static NSDictionary *HACompatibleCard(NSDictionary *card) {
                         @"graph": @"line",
                         @"detail": @1,
                         @"name": @"",
-                        @"hours_to_show": graphHours,
-                        @"limits": @{ @"min": @10, @"max": @30 },
-                        @"grid_options": @{ @"columns": @"full", @"rows": @3 }
-                    }];
-                    [cards addObject:@{
-                        @"type": @"sensor",
-                        @"entity": outsideGraphEntity,
-                        @"graph": @"line",
-                        @"detail": @1,
-                        @"name": @"Outside temperature",
                         @"hours_to_show": graphHours,
                         @"limits": @{ @"min": @10, @"max": @30 },
                         @"grid_options": @{ @"columns": @"full", @"rows": @3 }
@@ -463,7 +451,14 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
             if (titleHeadingIdx != NSNotFound) {
                 // The opening heading's badges and tap_action ride on the section header
                 NSDictionary *extras = [self _headingExtrasForCard:sectionCards[titleHeadingIdx]];
-                if (extras.count > 0) columnSection.customProperties = extras;
+                if (extras.count > 0) {
+                    // Preserve the section background while adding heading metadata.
+                    // Heading extras used to replace the whole dictionary, which made
+                    // colored Lovelace section backgrounds disappear on iPad.
+                    NSMutableDictionary *sectionProps = [NSMutableDictionary dictionaryWithDictionary:columnSection.customProperties ?: @{}];
+                    [sectionProps addEntriesFromDictionary:extras];
+                    columnSection.customProperties = [sectionProps copy];
+                }
             }
 
             // Collect all items from sub-sections, preserving entities card structure

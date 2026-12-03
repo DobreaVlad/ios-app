@@ -15,6 +15,7 @@ static NSString *const kMigratedV2Key      = @"ha_theme_migrated_v2";
 static NSString *const kForceSunEntityKey  = @"ha_force_sun_entity";
 static NSString *const kDeveloperModeKey   = @"HADeveloperModeEnabled";
 static NSString *const kBlurDisabledKey    = @"HABlurDisabled";
+static NSString *const kBackgroundImagePathKey = @"ha_background_image_path";
 
 @implementation HATheme
 
@@ -158,6 +159,9 @@ static UIImage *_blurredGradientCache = nil;
     if ([self canBlur]) {
         UIVisualEffectView *blur = [[UIVisualEffectView alloc] initWithEffect:
             [UIBlurEffect effectWithStyle:[self gradientBlurStyle]]];
+        // Keep the wallpaper/section color visible through cards instead of
+        // making every card read as a solid gray panel on older iPads.
+        blur.alpha = 0.78;
         blur.layer.cornerRadius = cornerRadius;
         blur.clipsToBounds = YES;
         return blur;
@@ -195,6 +199,7 @@ static UIImage *_blurredGradientCache = nil;
         if ([existing isKindOfClass:[UIVisualEffectView class]]) {
             UIVisualEffectView *ev = (UIVisualEffectView *)existing;
             ev.effect = [UIBlurEffect effectWithStyle:[self gradientBlurStyle]];
+            ev.alpha = 0.78;
         } else {
             cell.backgroundView = [self frostedBackgroundViewWithCornerRadius:cr];
         }
@@ -457,6 +462,33 @@ static UIImage *_blurredGradientCache = nil;
 }
 
 #pragma mark - Backgrounds
+
++ (NSString *)backgroundImagePath {
+    NSString *path = [[NSUserDefaults standardUserDefaults] stringForKey:kBackgroundImagePathKey];
+    return path.length > 0 ? path : nil;
+}
+
++ (UIImage *)backgroundImage {
+    NSString *path = [self backgroundImagePath];
+    return path.length > 0 ? [UIImage imageWithContentsOfFile:path] : nil;
+}
+
++ (void)setBackgroundImage:(UIImage *)image {
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSString *oldPath = [self backgroundImagePath];
+    if (!image) {
+        if (oldPath.length > 0) [[NSFileManager defaultManager] removeItemAtPath:oldPath error:nil];
+        [defaults removeObjectForKey:kBackgroundImagePathKey];
+    } else {
+        NSString *directory = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
+        [[NSFileManager defaultManager] createDirectoryAtPath:directory withIntermediateDirectories:YES attributes:nil error:nil];
+        NSString *path = [directory stringByAppendingPathComponent:@"dashboard-background.jpg"];
+        NSData *data = UIImageJPEGRepresentation(image, 0.85);
+        if ([data writeToFile:path atomically:YES]) [defaults setObject:path forKey:kBackgroundImagePathKey];
+    }
+    [defaults synchronize];
+    [[NSNotificationCenter defaultCenter] postNotificationName:HAThemeDidChangeNotification object:nil];
+}
 
 + (UIColor *)backgroundColor {
     return [self colorWithLight:[UIColor colorWithWhite:0.95 alpha:1.0]
