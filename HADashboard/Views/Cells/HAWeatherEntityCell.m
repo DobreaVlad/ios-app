@@ -75,6 +75,7 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
 @property (nonatomic, strong) NSLayoutConstraint *forecastTopWhenCurrentShown;
 @property (nonatomic, strong) NSLayoutConstraint *forecastTopWhenCurrentHidden;
 @property (nonatomic, strong) NSLayoutConstraint *forecastHeightConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *detailsCenterYConstraint;
 @property (nonatomic, assign) BOOL forecastSectionEnabled;
 @property (nonatomic, assign) NSInteger forecastSlots;
 @property (nonatomic, copy) NSString *forecastType;
@@ -132,7 +133,8 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
     self.detailsLabel = [[UILabel alloc] init];
     self.detailsLabel.font = [UIFont systemFontOfSize:11];
     self.detailsLabel.textColor = [HATheme secondaryTextColor];
-    self.detailsLabel.numberOfLines = 1;
+    self.detailsLabel.numberOfLines = 0;
+    self.detailsLabel.textAlignment = NSTextAlignmentRight;
     self.detailsLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [self.contentView addSubview:self.detailsLabel];
 
@@ -166,10 +168,11 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
 
     // Details: below condition symbol, single line
     [NSLayoutConstraint activateConstraints:@[
-        [self.detailsLabel.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:padding],
+        [self.detailsLabel.leadingAnchor constraintEqualToAnchor:self.tempLabel.trailingAnchor constant:8],
         [self.detailsLabel.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-padding],
-        [self.detailsLabel.topAnchor constraintEqualToAnchor:self.conditionSymbol.bottomAnchor constant:4],
     ]];
+    self.detailsCenterYConstraint = [self.detailsLabel.centerYAnchor constraintEqualToAnchor:self.conditionSymbol.centerYAnchor];
+    self.detailsCenterYConstraint.active = YES;
 
     // Forecast container: below the current-conditions labels, pinned
     // leading/trailing/bottom. Two alternate top constraints, toggled by
@@ -250,7 +253,7 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
     } else {
         details = [self defaultDetailStringsForEntity:entity];
     }
-    self.detailsLabel.text = [details componentsJoinedByString:@"  ·  "];
+    self.detailsLabel.text = [details componentsJoinedByString:@"\n"];
 
     // Background tint based on condition
     if ([condition isEqualToString:@"sunny"] || [condition isEqualToString:@"clear-night"]) {
