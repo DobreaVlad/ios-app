@@ -1,5 +1,31 @@
 #import "HAColumnarLayout.h"
 
+static NSString *const kHASectionBackgroundKind = @"HASectionBackground";
+
+@interface HASectionBackgroundAttributes : UICollectionViewLayoutAttributes
+@property (nonatomic, strong) UIColor *backgroundColor;
+@end
+
+@implementation HASectionBackgroundAttributes
+- (id)copyWithZone:(NSZone *)zone {
+    HASectionBackgroundAttributes *copy = [super copyWithZone:zone];
+    copy.backgroundColor = self.backgroundColor;
+    return copy;
+}
+@end
+
+@interface HASectionBackgroundView : UICollectionReusableView
+@end
+
+@implementation HASectionBackgroundView
+- (void)applyLayoutAttributes:(UICollectionViewLayoutAttributes *)layoutAttributes {
+    [super applyLayoutAttributes:layoutAttributes];
+    self.backgroundColor = [(HASectionBackgroundAttributes *)layoutAttributes backgroundColor];
+    self.layer.cornerRadius = 12.0;
+    self.layer.masksToBounds = YES;
+}
+@end
+
 @interface HAColumnarLayout ()
 @property (nonatomic, strong) NSMutableArray<UICollectionViewLayoutAttributes *> *itemAttributes;
 @property (nonatomic, strong) NSMutableArray<UICollectionViewLayoutAttributes *> *headerAttributes;
@@ -20,6 +46,7 @@
         _headerAttributes = [NSMutableArray array];
         _itemAttributesByIndexPath = [NSMutableDictionary dictionary];
         _headerAttributesByIndexPath = [NSMutableDictionary dictionary];
+        [self registerClass:[HASectionBackgroundView class] forDecorationViewOfKind:kHASectionBackgroundKind];
     }
     return self;
 }
@@ -135,6 +162,7 @@
             CGFloat columnX = self.contentInsets.left + sectionCol[i] * (columnWidth + self.interColumnSpacing);
             CGFloat sectionWidth = span * columnWidth + (span - 1) * self.interColumnSpacing;
             CGFloat columnY = sectionRowStartY;
+            CGFloat sectionStartY = columnY;
 
             // Section header
             CGFloat headerHeight = 0;
@@ -221,6 +249,21 @@
             }
             // The section row is as tall as its tallest section
             if (columnY > sectionRowMaxY) sectionRowMaxY = columnY;
+
+            if ([self.delegate respondsToSelector:@selector(collectionView:layout:backgroundColorForSection:)]) {
+                UIColor *backgroundColor = [self.delegate collectionView:cv layout:self backgroundColorForSection:section];
+                if (backgroundColor) {
+                    NSIndexPath *backgroundIndexPath = [NSIndexPath indexPathForItem:0 inSection:section];
+                    HASectionBackgroundAttributes *backgroundAttributes =
+                        [HASectionBackgroundAttributes layoutAttributesForDecorationViewOfKind:kHASectionBackgroundKind
+                                                                              withIndexPath:backgroundIndexPath];
+                    backgroundAttributes.frame = CGRectMake(columnX, sectionStartY, sectionWidth,
+                                                            MAX(0, columnY - sectionStartY));
+                    backgroundAttributes.backgroundColor = backgroundColor;
+                    backgroundAttributes.zIndex = -1;
+                    [self.itemAttributes addObject:backgroundAttributes];
+                }
+            }
         }
 
         // Next section row starts after the tallest column in this row

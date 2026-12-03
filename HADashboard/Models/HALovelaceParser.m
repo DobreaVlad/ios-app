@@ -380,6 +380,12 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
             columnSection.title = haSectionTitle;
             columnSection.icon = haSectionIcon;
             columnSection.columnSpan = sectionColumnSpan;
+            NSDictionary *sectionBackground = HASafeDictDictOrNil(rawSection, @"background");
+            if (sectionBackground.count > 0) {
+                NSMutableDictionary *sectionProps = [NSMutableDictionary dictionaryWithDictionary:columnSection.customProperties ?: @{}];
+                sectionProps[@"sectionBackground"] = sectionBackground;
+                columnSection.customProperties = [sectionProps copy];
+            }
             if (titleHeadingIdx != NSNotFound) {
                 // The opening heading's badges and tap_action ride on the section header
                 NSDictionary *extras = [self _headingExtrasForCard:sectionCards[titleHeadingIdx]];

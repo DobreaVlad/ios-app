@@ -395,6 +395,13 @@ static UIImage *_blurredGradientCache = nil;
             @"pink":   [UIColor colorWithRed:0.90 green:0.40 blue:0.70 alpha:1.0],
             @"indigo": [UIColor colorWithRed:0.25 green:0.32 blue:0.71 alpha:1.0],
             @"amber":  [UIColor colorWithRed:1.00 green:0.76 blue:0.03 alpha:1.0],
+            // Home Assistant section background names used by the Lovelace
+            // sections view. Keep these here so desktop and legacy iPad use
+            // the same named-color interpretation.
+            @"accent":     [UIColor colorWithRed:1.00 green:0.60 blue:0.00 alpha:1.0],
+            @"primary":    [UIColor colorWithRed:0.00 green:0.42 blue:0.52 alpha:1.0],
+            @"deep-orange": [UIColor colorWithRed:0.86 green:0.24 blue:0.02 alpha:1.0],
+            @"dark-grey":  [UIColor colorWithRed:0.25 green:0.25 blue:0.25 alpha:1.0],
         };
     });
 

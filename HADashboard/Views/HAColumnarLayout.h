@@ -42,6 +42,12 @@ heightForHeaderInSection:(NSInteger)section;
                      layout:(UICollectionViewLayout *)layout
        columnSpanForSection:(NSInteger)section;
 
+/// Optional Lovelace section background. The layout draws this behind the
+/// cards, matching the desktop sections view rather than tinting each card.
+- (UIColor *)collectionView:(UICollectionView *)collectionView
+                     layout:(UICollectionViewLayout *)layout
+     backgroundColorForSection:(NSInteger)section;
+
 @end
 
 /// A multi-column collection view layout where each section is a vertical column.

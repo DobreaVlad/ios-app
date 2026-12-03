@@ -2300,6 +2300,21 @@ heightForHeaderInSection:(NSInteger)section {
     return MAX([self sectionAtIndex:section].columnSpan, 1);
 }
 
+- (UIColor *)collectionView:(UICollectionView *)collectionView
+                     layout:(UICollectionViewLayout *)layout
+     backgroundColorForSection:(NSInteger)section {
+    HADashboardConfigSection *configSection = [self sectionAtIndex:section];
+    NSDictionary *background = configSection.customProperties[@"sectionBackground"];
+    if (![background isKindOfClass:[NSDictionary class]]) return nil;
+
+    NSString *colorName = background[@"color"];
+    UIColor *color = [HATheme colorFromStringOrNil:colorName];
+    if (!color) return nil;
+    id opacity = background[@"opacity"];
+    CGFloat alpha = [opacity isKindOfClass:[NSNumber class]] ? [opacity doubleValue] / 100.0 : 1.0;
+    return [color colorWithAlphaComponent:MAX(0.0, MIN(1.0, alpha))];
+}
+
 #pragma mark - HAMasonryLayoutDelegate
 
 - (BOOL)collectionView:(UICollectionView *)collectionView

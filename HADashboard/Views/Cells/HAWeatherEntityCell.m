@@ -23,6 +23,26 @@ static const NSInteger kDefaultForecastRows = 5;
 static const NSInteger kMinForecastRows = 1;
 static const NSInteger kMaxForecastRows = 10;
 
+static UIColor *HAWeatherIconColorForCondition(NSString *condition) {
+    if ([condition isEqualToString:@"sunny"]) {
+        return [UIColor colorWithRed:1.0 green:0.68 blue:0.05 alpha:1.0];
+    }
+    if ([condition isEqualToString:@"clear-night"]) {
+        return [UIColor colorWithRed:0.55 green:0.62 blue:1.0 alpha:1.0];
+    }
+    if ([condition hasPrefix:@"rain"] || [condition isEqualToString:@"pouring"]) {
+        return [UIColor colorWithRed:0.30 green:0.65 blue:1.0 alpha:1.0];
+    }
+    if ([condition hasPrefix:@"snow"]) {
+        return [UIColor colorWithRed:0.70 green:0.88 blue:1.0 alpha:1.0];
+    }
+    if ([condition isEqualToString:@"fog"] || [condition isEqualToString:@"hail"] ||
+        [condition isEqualToString:@"cloudy"] || [condition isEqualToString:@"windy"]) {
+        return [UIColor colorWithRed:0.72 green:0.76 blue:0.82 alpha:1.0];
+    }
+    return [HATheme secondaryTextColor];
+}
+
 static NSInteger HAWeatherForecastRowsFromCustomProperties(NSDictionary *customProperties) {
     NSNumber *slots = customProperties[@"forecast_slots"];
     if (![slots isKindOfClass:[NSNumber class]]) return kDefaultForecastRows;
@@ -208,6 +228,7 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
 
     NSString *condition = [entity weatherCondition];
     self.conditionSymbol.text = [HAEntity symbolForWeatherCondition:condition];
+    self.conditionSymbol.textColor = HAWeatherIconColorForCondition(condition);
 
     NSString *tempFormat = self.roundTemperature ? @"%.0f%@" : @"%.1f%@";
     NSNumber *temp = [entity weatherTemperature];
@@ -400,7 +421,7 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
         UILabel *iconLabel = [[UILabel alloc] initWithFrame:CGRectMake(x, rowY, 20, rowHeight)];
         iconLabel.text = dayGlyph ?: @"?";
         iconLabel.font = dayGlyph ? iconFont : textFont;
-        iconLabel.textColor = textColor;
+        iconLabel.textColor = HAWeatherIconColorForCondition(dayCondition);
         iconLabel.textAlignment = NSTextAlignmentCenter;
         [self.forecastContainer addSubview:iconLabel];
         x += 24;
