@@ -145,7 +145,20 @@ static NSDictionary *HACompatibleCard(NSDictionary *card) {
     }
     if (!nativeType.length) return card;
 
+    // Keep only the fields understood by the native parser for the Vevor
+    // fallback. Retaining arbitrary JavaScript-card configuration there lets
+    // malformed values leak into native stack/grid handling on older iOS
+    // releases. Other compatibility mappings still need their original
+    // entity/configuration fields.
     NSMutableDictionary *compatible = [card mutableCopy];
+    if ([type isEqualToString:@"custom:vevor-blynk-card"]) {
+        compatible = [NSMutableDictionary dictionary];
+        for (NSString *key in @[@"title", @"heading", @"icon", @"visibility",
+                                @"grid_options", @"layout_options", @"columns"]) {
+            id value = card[key];
+            if (value && value != [NSNull null]) compatible[key] = value;
+        }
+    }
     compatible[@"type"] = nativeType;
     if (vevorCards) compatible[@"cards"] = vevorCards;
     if ([type isEqualToString:@"custom:weather-forecast-card"] &&
@@ -793,6 +806,11 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
     NSInteger startItemCount = allItems.count;
 
     NSDictionary *compatibleCard = HACompatibleCard(card);
+    // A malformed card must never take down the whole dashboard.  The
+    // compatibility mapper normally returns a dictionary, but keep the
+    // recursive parser defensive because Lovelace configuration is remote
+    // data and can contain null values while HA is reloading.
+    if (![compatibleCard isKindOfClass:[NSDictionary class]]) return;
     [self _processCard:compatibleCard
           sectionTitle:sectionTitle
            sectionIcon:sectionIcon
@@ -967,7 +985,10 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
                                  [containerColsValue isKindOfClass:[NSString class]] &&
                                  [[containerColsValue lowercaseString] isEqualToString:@"full"];
             NSInteger containerWidth = containerFull ? sectionGridColumns : kHASectionGridColumns;
-            NSInteger gridCardColumns = [card[@"columns"] integerValue];
+            id rawGridCardColumns = card[@"columns"];
+            NSInteger gridCardColumns = [rawGridCardColumns isKindOfClass:[NSNumber class]] ||
+                                        [rawGridCardColumns isKindOfClass:[NSString class]]
+                ? [rawGridCardColumns integerValue] : 0;
             if (gridCardColumns > 1) {
                 parentGridCols = MAX(1, containerWidth / gridCardColumns); // e.g. columns:2 → each child gets 6
             } else if (containerFull) {
