@@ -44,6 +44,9 @@
 - (instancetype)initWithFrame:(CGRect)frame {
     self = [super initWithFrame:frame];
     if (self) {
+        self.showName = YES;
+        self.showState = YES;
+        self.showIcon = YES;
         [self setupSubviews];
         self.showsSeparator = YES;
     }
@@ -258,9 +261,11 @@
     }
 
     self.nameLabel.text = [HAEntityDisplayHelper displayNameForEntity:entity configItem:nil nameOverride:nil];
+    self.nameLabel.hidden = !self.showName;
     self.nameLabel.textColor = [HATheme primaryTextColor];
     self.stateLabel.textColor = [HATheme secondaryTextColor];
     self.iconLabel.text = [HAEntityDisplayHelper iconGlyphForEntity:entity];
+    self.iconLabel.hidden = !self.showIcon;
     // state_color: tint icon by entity active state. Default NO for entities card rows.
     if (self.stateColor) {
         self.iconLabel.textColor = [HAEntityDisplayHelper iconColorForEntity:entity];
@@ -321,7 +326,7 @@
         [self hideInlineSlider];
     } else {
         self.toggleSwitch.hidden = YES;
-        self.stateLabel.hidden = NO;
+        self.stateLabel.hidden = !self.showState;
         self.pressButton.hidden = YES;
         self.coverButtonsContainer.hidden = YES;
         [self hideInlineSlider];

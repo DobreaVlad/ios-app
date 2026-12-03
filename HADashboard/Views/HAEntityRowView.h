@@ -26,6 +26,12 @@
 /// HA default for entities card rows is NO. Set from card config's state_color field.
 @property (nonatomic, assign) BOOL stateColor;
 
+/// Per-row visibility flags from an entities card. Defaults match HA's
+/// entities-row behavior when not explicitly configured.
+@property (nonatomic, assign) BOOL showName;
+@property (nonatomic, assign) BOOL showState;
+@property (nonatomic, assign) BOOL showIcon;
+
 /// When set, display this entity attribute value instead of the state.
 /// Matches HA's "attribute" field on entity/card configs.
 @property (nonatomic, copy) NSString *attributeOverride;

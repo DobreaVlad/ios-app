@@ -1495,6 +1495,14 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
                 if ([dict[@"state_color"] isKindOfClass:[NSNumber class]]) {
                     rowCfg[@"state_color"] = dict[@"state_color"];
                 }
+                for (NSString *key in @[@"show_name", @"show_state", @"show_icon"]) {
+                    if ([dict[key] isKindOfClass:[NSNumber class]]) {
+                        rowCfg[key] = dict[key];
+                    }
+                }
+                if ([dict[@"name"] isKindOfClass:[NSString class]]) {
+                    rowCfg[@"name"] = dict[@"name"];
+                }
                 if (rowCfg.count > 0) {
                     entityRowConfigs[eid] = [rowCfg copy];
                 }

@@ -690,8 +690,14 @@ static inline NSString *HANormalizeState(id val) {
             rowView.secondaryInfo = rowCfg[@"secondary_info"];
             rowView.secondaryInfoFormat = rowCfg[@"format"];
             rowView.attributeOverride = rowCfg[@"attribute"];
+            rowView.showName = rowCfg[@"show_name"] ? [rowCfg[@"show_name"] boolValue] : YES;
+            rowView.showState = rowCfg[@"show_state"] ? [rowCfg[@"show_state"] boolValue] : YES;
+            rowView.showIcon = rowCfg[@"show_icon"] ? [rowCfg[@"show_icon"] boolValue] : YES;
 
             NSString *nameOverride = section.nameOverrides[entityId];
+            if (!nameOverride && [rowCfg[@"name"] isKindOfClass:[NSString class]]) {
+                nameOverride = rowCfg[@"name"];
+            }
             if (nameOverride) {
                 [rowView configureWithEntity:entity nameOverride:nameOverride];
             } else {
