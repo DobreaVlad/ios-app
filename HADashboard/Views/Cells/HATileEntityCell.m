@@ -11,6 +11,10 @@
 #import "HATileFeatureFactory.h"
 
 @interface HATileEntityCell ()
+/// Home Assistant tiles place the state-colored icon on a subtle circular
+/// surface. Keeping this as a separate view preserves the MDI glyph's native
+/// tint while making dense iPad grids easier to scan.
+@property (nonatomic, strong) UIView *tileIconBadge;
 @property (nonatomic, strong) UILabel *tileIconLabel;
 @property (nonatomic, strong) UILabel *tileNameLabel;
 @property (nonatomic, strong) NSLayoutConstraint *tileStateTopConstraint;
@@ -75,6 +79,15 @@
 
     CGFloat padding = 10.0;
 
+    // Icon badge + label (left-aligned in normal mode). This mirrors the
+    // HA web tile's colored icon surface without relying on iOS 13 materials.
+    self.tileIconBadge = [[UIView alloc] init];
+    self.tileIconBadge.backgroundColor = [[HATheme accentColor] colorWithAlphaComponent:0.14];
+    self.tileIconBadge.layer.cornerRadius = 20.0;
+    self.tileIconBadge.userInteractionEnabled = NO;
+    self.tileIconBadge.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.contentView addSubview:self.tileIconBadge];
+
     // Icon label (left-aligned in both normal and compact modes)
     self.tileIconLabel = [[UILabel alloc] init];
     self.tileIconLabel.font = [HAIconMapper mdiFontOfSize:28];
@@ -102,14 +115,18 @@
 
     // Normal layout: icon on the left, name + state stacked to the right (HA web style).
     // Pin to a fixed 72px top area so features below don't shift the content.
-    CGFloat iconWidth = 32.0;
+    CGFloat iconWidth = 40.0;
     CGFloat tileAreaCenterY = 72.0 / 2.0; // Center of the 72px tile content area
     self.tileStateTopConstraint = [self.tileStateLabel.topAnchor constraintEqualToAnchor:self.tileNameLabel.bottomAnchor constant:2];
     self.normalConstraints = @[
-        [self.tileIconLabel.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:12],
+        [self.tileIconBadge.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:10],
+        [self.tileIconBadge.centerYAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:tileAreaCenterY],
+        [self.tileIconBadge.widthAnchor constraintEqualToConstant:iconWidth],
+        [self.tileIconBadge.heightAnchor constraintEqualToConstant:iconWidth],
+        [self.tileIconLabel.centerXAnchor constraintEqualToAnchor:self.tileIconBadge.centerXAnchor],
         [self.tileIconLabel.centerYAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:tileAreaCenterY],
         [self.tileIconLabel.widthAnchor constraintEqualToConstant:iconWidth],
-        [self.tileNameLabel.leadingAnchor constraintEqualToAnchor:self.tileIconLabel.trailingAnchor constant:10],
+        [self.tileNameLabel.leadingAnchor constraintEqualToAnchor:self.tileIconBadge.trailingAnchor constant:10],
         [self.tileNameLabel.trailingAnchor constraintLessThanOrEqualToAnchor:self.contentView.trailingAnchor constant:-padding],
         [self.tileNameLabel.bottomAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:tileAreaCenterY - 1],
         [self.tileStateLabel.leadingAnchor constraintEqualToAnchor:self.tileNameLabel.leadingAnchor],
@@ -168,6 +185,8 @@
 
 - (void)layoutSubviews {
     [super layoutSubviews];
+    UIColor *iconColor = self.tileIconLabel.textColor ?: [HATheme accentColor];
+    self.tileIconBadge.backgroundColor = [iconColor colorWithAlphaComponent:0.14];
     if (!self.scalesButtonIcon) return;
     // HA sizes the button icon at 40% of the card width, capped so the name
     // still fits below it.
@@ -184,6 +203,7 @@
 
     if (compact) {
         [NSLayoutConstraint deactivateConstraints:self.normalConstraints];
+        self.tileIconBadge.hidden = YES;
         // Move labels into the centered stack
         if (self.tileIconLabel.superview != self.compactStack) {
             [self.compactStack addArrangedSubview:self.tileIconLabel];
@@ -200,6 +220,7 @@
     } else {
         [NSLayoutConstraint deactivateConstraints:self.compactConstraints];
         self.compactStack.hidden = YES;
+        self.tileIconBadge.hidden = NO;
         // Move labels back to contentView for normal layout
         [self.contentView addSubview:self.tileIconLabel];
         [self.contentView addSubview:self.tileNameLabel];
@@ -219,6 +240,7 @@
 
     if (vertical) {
         [NSLayoutConstraint deactivateConstraints:self.normalConstraints];
+        self.tileIconBadge.hidden = YES;
         if (self.tileIconLabel.superview != self.compactStack) {
             [self.compactStack addArrangedSubview:self.tileIconLabel];
             [self.compactStack addArrangedSubview:self.tileNameLabel];
@@ -235,6 +257,7 @@
     } else {
         [NSLayoutConstraint deactivateConstraints:self.compactConstraints];
         self.compactStack.hidden = YES;
+        self.tileIconBadge.hidden = NO;
         [self.contentView addSubview:self.tileIconLabel];
         [self.contentView addSubview:self.tileNameLabel];
         [self.contentView addSubview:self.tileStateLabel];

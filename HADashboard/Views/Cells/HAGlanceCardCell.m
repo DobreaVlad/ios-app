@@ -4,10 +4,12 @@
 #import "HAEntity.h"
 #import "HATheme.h"
 
-static const CGFloat kTitleHeight = 28.0;
-static const CGFloat kTitleFontSize = 14.0;
-static const CGFloat kCardPadding = 8.0;
-static const CGFloat kRowSpacing = 4.0;
+// Match the visual density of the HA web Glance card on an iPad: the card
+// title is legible at a distance, while the forecast entities stay compact.
+static const CGFloat kTitleHeight = 32.0;
+static const CGFloat kTitleFontSize = 16.0;
+static const CGFloat kCardPadding = 12.0;
+static const CGFloat kRowSpacing = 6.0;
 static const CGFloat kMinColumnWidth = 70.0; // auto column calculation threshold
 
 @interface HAGlanceCardCell ()
@@ -22,7 +24,7 @@ static const CGFloat kMinColumnWidth = 70.0; // auto column calculation threshol
     self = [super initWithFrame:frame];
     if (self) {
         self.contentView.backgroundColor = [HATheme cellBackgroundColor];
-        self.contentView.layer.cornerRadius = 12.0;
+        self.contentView.layer.cornerRadius = 14.0;
         self.contentView.clipsToBounds = YES;
         self.itemViews = [NSMutableArray array];
 
@@ -35,8 +37,8 @@ static const CGFloat kMinColumnWidth = 70.0; // auto column calculation threshol
 
         [NSLayoutConstraint activateConstraints:@[
             [self.titleLabel.topAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:kCardPadding],
-            [self.titleLabel.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:12],
-            [self.titleLabel.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-12],
+            [self.titleLabel.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:kCardPadding],
+            [self.titleLabel.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-kCardPadding],
         ]];
 
         self.gridContainer = [[UIView alloc] init];
