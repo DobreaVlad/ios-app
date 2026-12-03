@@ -31,6 +31,7 @@ static NSString *const kHASectionBackgroundKind = @"HASectionBackground";
 @property (nonatomic, strong) NSMutableArray<UICollectionViewLayoutAttributes *> *headerAttributes;
 @property (nonatomic, strong) NSMutableDictionary<NSIndexPath *, UICollectionViewLayoutAttributes *> *itemAttributesByIndexPath;
 @property (nonatomic, strong) NSMutableDictionary<NSIndexPath *, UICollectionViewLayoutAttributes *> *headerAttributesByIndexPath;
+@property (nonatomic, strong) NSMutableDictionary<NSIndexPath *, UICollectionViewLayoutAttributes *> *decorationAttributesByIndexPath;
 @property (nonatomic, assign) CGSize cachedContentSize;
 @end
 
@@ -46,6 +47,7 @@ static NSString *const kHASectionBackgroundKind = @"HASectionBackground";
         _headerAttributes = [NSMutableArray array];
         _itemAttributesByIndexPath = [NSMutableDictionary dictionary];
         _headerAttributesByIndexPath = [NSMutableDictionary dictionary];
+        _decorationAttributesByIndexPath = [NSMutableDictionary dictionary];
         [self registerClass:[HASectionBackgroundView class] forDecorationViewOfKind:kHASectionBackgroundKind];
     }
     return self;
@@ -58,6 +60,7 @@ static NSString *const kHASectionBackgroundKind = @"HASectionBackground";
     [self.headerAttributes removeAllObjects];
     [self.itemAttributesByIndexPath removeAllObjects];
     [self.headerAttributesByIndexPath removeAllObjects];
+    [self.decorationAttributesByIndexPath removeAllObjects];
 
     UICollectionView *cv = self.collectionView;
     if (!cv) return;
@@ -262,6 +265,7 @@ static NSString *const kHASectionBackgroundKind = @"HASectionBackground";
                     backgroundAttributes.backgroundColor = backgroundColor;
                     backgroundAttributes.zIndex = -1;
                     [self.itemAttributes addObject:backgroundAttributes];
+                    self.decorationAttributesByIndexPath[backgroundIndexPath] = backgroundAttributes;
                 }
             }
         }
@@ -306,6 +310,14 @@ static NSString *const kHASectionBackgroundKind = @"HASectionBackground";
 - (UICollectionViewLayoutAttributes *)layoutAttributesForSupplementaryViewOfKind:(NSString *)elementKind
                                                                     atIndexPath:(NSIndexPath *)indexPath {
     return self.headerAttributesByIndexPath[indexPath];
+}
+
+- (UICollectionViewLayoutAttributes *)layoutAttributesForDecorationViewOfKind:(NSString *)elementKind
+                                                                  atIndexPath:(NSIndexPath *)indexPath {
+    if ([elementKind isEqualToString:kHASectionBackgroundKind]) {
+        return self.decorationAttributesByIndexPath[indexPath];
+    }
+    return nil;
 }
 
 - (BOOL)shouldInvalidateLayoutForBoundsChange:(CGRect)newBounds {

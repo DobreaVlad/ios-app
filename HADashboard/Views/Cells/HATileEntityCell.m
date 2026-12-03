@@ -134,7 +134,10 @@
         self.tileStateTopConstraint,
     ];
 
-    // Compact layout: vertically centered stack (icon above name above state).
+    // Compact layout: centered stack. Horizontal-stack cards use a horizontal
+    // row so the icon, name, and state stay aligned like the HA web card.
+    // Explicitly vertical tile/button cards switch this stack back to a column
+    // in applyVerticalMode:.
     // UIStackView automatically collapses hidden arranged subviews, so the
     // group stays centered whether state is visible or not.
     // Create stack empty — labels are moved in/out by applyCompactMode:
@@ -204,6 +207,9 @@
     if (compact) {
         [NSLayoutConstraint deactivateConstraints:self.normalConstraints];
         self.tileIconBadge.hidden = YES;
+        self.compactStack.axis = UILayoutConstraintAxisHorizontal;
+        self.compactStack.spacing = 6.0;
+        self.compactStack.alignment = UIStackViewAlignmentCenter;
         // Move labels into the centered stack
         if (self.tileIconLabel.superview != self.compactStack) {
             [self.compactStack addArrangedSubview:self.tileIconLabel];
@@ -241,6 +247,9 @@
     if (vertical) {
         [NSLayoutConstraint deactivateConstraints:self.normalConstraints];
         self.tileIconBadge.hidden = YES;
+        self.compactStack.axis = UILayoutConstraintAxisVertical;
+        self.compactStack.spacing = 4.0;
+        self.compactStack.alignment = UIStackViewAlignmentCenter;
         if (self.tileIconLabel.superview != self.compactStack) {
             [self.compactStack addArrangedSubview:self.tileIconLabel];
             [self.compactStack addArrangedSubview:self.tileNameLabel];
