@@ -452,41 +452,47 @@ build_device() {
     echo "   Generating universal dSYM..." >&2
     "$DSYMUTIL" "$APP/HA Dashboard" -o "$BUILD_DIR/HA Dashboard.app.dSYM"
 
-    # Re-sign with entitlements from arm64 build
-    echo "   Re-signing..." >&2
-    # Use the certificate that signed the Xcode template: the embedded profile
-    # only authorizes that certificate, and the keychain may hold Apple
-    # Development identities for other teams.
+    # Re-sign with entitlements from arm64 build. The Sideloadly artifact is
+    # deliberately unsigned here; Sideloadly applies the user's development
+    # signature and provisioning profile during installation.
     local IDENTITY=""
-    local CERT_DIR
-    CERT_DIR=$(mktemp -d)
-    if codesign -d --extract-certificates="$CERT_DIR/cert" "$ARM64_APP" 2>/dev/null &&
-       [[ -f "$CERT_DIR/cert0" ]]; then
-        local TEMPLATE_CERT_SHA1
-        TEMPLATE_CERT_SHA1=$(shasum -a 1 "$CERT_DIR/cert0" | awk '{print toupper($1)}')
-        if security find-identity -v -p codesigning 2>/dev/null | grep -q "$TEMPLATE_CERT_SHA1"; then
-            IDENTITY="$TEMPLATE_CERT_SHA1"
-        fi
-    fi
-    rm -rf "$CERT_DIR"
-    if [[ -z "$IDENTITY" ]]; then
-        IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null | grep "Apple Development" | head -1 | sed 's/.*"\(.*\)"/\1/')
-        [[ -n "$IDENTITY" ]] && echo "   Warning: template signing certificate not in keychain; using first Apple Development identity" >&2
-    fi
-    if [ -n "$IDENTITY" ]; then
-        # Extract entitlements from arm64 binary
-        local ENTITLEMENTS="$BUILD_DIR/entitlements.plist"
-        codesign -d --entitlements :- "$ARM64_APP" > "$ENTITLEMENTS" 2>/dev/null
-
-        # Copy embedded provisioning profile from arm64 build
-        if [ -f "$ARM64_APP/embedded.mobileprovision" ]; then
-            cp "$ARM64_APP/embedded.mobileprovision" "$APP/"
-        fi
-
-        # Re-sign with entitlements
-        codesign --force --sign "$IDENTITY" --entitlements "$ENTITLEMENTS" --timestamp=none "$APP" >&2
+    if [[ "${HADASHBOARD_UNSIGNED:-NO}" == "YES" ]]; then
+        echo "   Skipping signing (Sideloadly will sign the IPA)..." >&2
     else
-        echo "   Warning: No signing identity found, app may need manual signing" >&2
+        echo "   Re-signing..." >&2
+        # Use the certificate that signed the Xcode template: the embedded profile
+        # only authorizes that certificate, and the keychain may hold Apple
+        # Development identities for other teams.
+        local CERT_DIR
+        CERT_DIR=$(mktemp -d)
+        if codesign -d --extract-certificates="$CERT_DIR/cert" "$ARM64_APP" 2>/dev/null &&
+           [[ -f "$CERT_DIR/cert0" ]]; then
+            local TEMPLATE_CERT_SHA1
+            TEMPLATE_CERT_SHA1=$(shasum -a 1 "$CERT_DIR/cert0" | awk '{print toupper($1)}')
+            if security find-identity -v -p codesigning 2>/dev/null | grep -q "$TEMPLATE_CERT_SHA1"; then
+                IDENTITY="$TEMPLATE_CERT_SHA1"
+            fi
+        fi
+        rm -rf "$CERT_DIR"
+        if [[ -z "$IDENTITY" ]]; then
+            IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null | grep "Apple Development" | head -1 | sed 's/.*"\(.*\)"/\1/')
+            [[ -n "$IDENTITY" ]] && echo "   Warning: template signing certificate not in keychain; using first Apple Development identity" >&2
+        fi
+        if [ -n "$IDENTITY" ]; then
+            # Extract entitlements from arm64 binary
+            local ENTITLEMENTS="$BUILD_DIR/entitlements.plist"
+            codesign -d --entitlements :- "$ARM64_APP" > "$ENTITLEMENTS" 2>/dev/null
+
+            # Copy embedded provisioning profile from arm64 build
+            if [ -f "$ARM64_APP/embedded.mobileprovision" ]; then
+                cp "$ARM64_APP/embedded.mobileprovision" "$APP/"
+            fi
+
+            # Re-sign with entitlements
+            codesign --force --sign "$IDENTITY" --entitlements "$ENTITLEMENTS" --timestamp=none "$APP" >&2
+        else
+            echo "   Warning: No signing identity found, app may need manual signing" >&2
+        fi
     fi
 
     local FINAL_ARCHS
