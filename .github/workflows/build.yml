@@ -137,8 +137,11 @@ jobs:
           set -euo pipefail
           STUBS_DIR="$RUNNER_TEMP/xcode13-sdk-stubs"
           mkdir -p "$STUBS_DIR"
+          # Forks do not inherit release assets. The SDK stubs are a public,
+          # immutable upstream build dependency, verified by the checksum
+          # below before use.
           gh release download "$XCODE13_SDK_STUBS_RELEASE" \
-            --repo "$GITHUB_REPOSITORY" \
+            --repo ha-dashboard/ios-app \
             --pattern iPhoneOS-armv7-stubs.tar.gz \
             --dir "$STUBS_DIR"
           STUBS_ARCHIVE="$STUBS_DIR/iPhoneOS-armv7-stubs.tar.gz"
