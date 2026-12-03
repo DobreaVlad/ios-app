@@ -31,12 +31,12 @@ static const CGFloat kTempStep = 0.5;
 static const CGFloat kDualSetpointMinGap = 1.0;
 
 // +/- button size (matches HA web 48x48 outlined-icon-button)
-static const CGFloat kButtonSize = 48.0;
-static const CGFloat kButtonGap  = 24.0; // gap between the two buttons (--ha-space-6)
+static const CGFloat kButtonSize = 60.0;
+static const CGFloat kButtonGap  = 18.0; // comfortable iPad touch spacing
 
 // Layout constants
 static const CGFloat kArcPadding      = 8.0;   // HA web: .container > * { padding: 8px }
-static const CGFloat kModeBarHeight   = 42.0;   // HA web: ha-control-button-group ~42px
+static const CGFloat kModeBarHeight   = 50.0;   // enlarged for the iPad dashboard
 static const CGFloat kModeBarBottomPad = 12.0;   // HA web: hui-card-features padding 0 12px 12px
 static const CGFloat kModeBarSidePad   = 12.0;   // HA web: hui-card-features padding 0 12px 12px
 static const CGFloat kArcToModeGap     = 4.0;   // tiny gap between arc square and mode bar
@@ -425,7 +425,7 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     // Mode/action label -- centered inside the arc, above the temperature
     // HA web: 16px, weight 500 (medium)
     self.modeLabel = [[UILabel alloc] init];
-    self.modeLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
+    self.modeLabel.font = [UIFont systemFontOfSize:18 weight:UIFontWeightMedium];
     self.modeLabel.textColor = [HATheme secondaryTextColor];
     self.modeLabel.textAlignment = NSTextAlignmentCenter;
     self.modeLabel.translatesAutoresizingMaskIntoConstraints = NO;
@@ -434,7 +434,7 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     // Temperature label (centered in gauge arc)
     // HA web: 57px (lg), 44px (md), 36px (sm), weight 400 (regular)
     self.tempLabel = [[UILabel alloc] init];
-    self.tempLabel.font = [UIFont monospacedDigitSystemFontOfSize:57 weight:UIFontWeightRegular];
+    self.tempLabel.font = [UIFont monospacedDigitSystemFontOfSize:68 weight:UIFontWeightRegular];
     self.tempLabel.textColor = [HATheme primaryTextColor];
     self.tempLabel.textAlignment = NSTextAlignmentCenter;
     self.tempLabel.translatesAutoresizingMaskIntoConstraints = NO;
@@ -443,7 +443,7 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     // Target/current label below temp (with icon)
     // HA web: 16px, weight 500 (medium)
     self.targetLabel = [[UILabel alloc] init];
-    self.targetLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
+    self.targetLabel.font = [UIFont systemFontOfSize:19 weight:UIFontWeightMedium];
     self.targetLabel.textColor = [HATheme secondaryTextColor];
     self.targetLabel.textAlignment = NSTextAlignmentCenter;
     self.targetLabel.translatesAutoresizingMaskIntoConstraints = NO;
@@ -549,7 +549,7 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
 - (UIButton *)makeOutlinedButtonWithTitle:(NSString *)title action:(SEL)action {
     UIButton *btn = [UIButton buttonWithType:UIButtonTypeSystem];
     [btn setTitle:title forState:UIControlStateNormal];
-    btn.titleLabel.font = [UIFont systemFontOfSize:24 weight:UIFontWeightLight];
+    btn.titleLabel.font = [UIFont systemFontOfSize:30 weight:UIFontWeightLight];
     btn.backgroundColor = [UIColor clearColor];
     btn.layer.borderWidth = 1.5;
     btn.layer.borderColor = [HATheme tertiaryTextColor].CGColor;
@@ -643,9 +643,9 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     // HA web .info: position absolute, top/left/right/bottom 0, flex column, center, gap 8px
 
     // HA web size classes (from createStateControlCircularSliderController):
-    // width >= 250 -> "lg": 57px temp, 16px labels, buttons visible
-    // width >= 190 -> "md": 44px temp, 16px labels, buttons HIDDEN, slider margin-bottom: -16px
-    // width >= 130 -> "sm": 36px temp, 14px labels, buttons HIDDEN
+    // width >= 250 -> "lg": enlarged iPad temperature/labels, buttons visible
+    // width >= 190 -> "md": enlarged text, buttons hidden
+    // width >= 130 -> "sm": readable compact text, buttons hidden
     // width <  130 -> "xs": 36px temp, labels HIDDEN, buttons HIDDEN
     BOOL isLg = slider >= 250.0;
     BOOL isMd = !isLg && slider >= 190.0;
@@ -654,19 +654,19 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     CGFloat primaryFontSize;
     CGFloat secondaryFontSize;
     if (isLg) {
-        primaryFontSize = 57.0;
-        secondaryFontSize = 16.0;
+        primaryFontSize = 68.0;
+        secondaryFontSize = 18.0;
     } else if (isMd) {
-        primaryFontSize = 44.0;
-        secondaryFontSize = 16.0;
+        primaryFontSize = 52.0;
+        secondaryFontSize = 18.0;
     } else {
-        primaryFontSize = 36.0;
-        secondaryFontSize = 14.0;
+        primaryFontSize = 42.0;
+        secondaryFontSize = 16.0;
     }
     self.tempLabel.font = [UIFont monospacedDigitSystemFontOfSize:primaryFontSize weight:UIFontWeightRegular];
 
     // Set dual button fonts before measurement so sizeThatFits: returns correct values
-    CGFloat dualFontSize = isLg ? 44.0 : isMd ? 36.0 : 28.0;
+    CGFloat dualFontSize = isLg ? 52.0 : isMd ? 42.0 : 32.0;
     self.dualLowButton.titleLabel.font  = [UIFont monospacedDigitSystemFontOfSize:dualFontSize weight:UIFontWeightRegular];
     self.dualHighButton.titleLabel.font = [UIFont monospacedDigitSystemFontOfSize:dualFontSize weight:UIFontWeightRegular];
 
@@ -1176,7 +1176,7 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     NSString *tempIcon = [HAIconMapper glyphForIconName:@"home-thermometer-outline"]
                       ?: [HAIconMapper glyphForIconName:@"thermometer"]
                       ?: @"◎";
-    CGFloat secondarySize = 16.0;
+    CGFloat secondarySize = 19.0;
     NSMutableAttributedString *attr = [[NSMutableAttributedString alloc] initWithString:tempIcon
         attributes:@{NSFontAttributeName: [HAIconMapper mdiFontOfSize:secondarySize],
                      NSForegroundColorAttributeName: [HATheme secondaryTextColor]}];
