@@ -12,8 +12,8 @@
 static const CGFloat kTopContentHeight = 90.0;
 /// Gap between top content and forecast strip
 static const CGFloat kForecastGap = 6.0;
-/// Per-row height for forecast (24pt row + 2pt gap)
-static const CGFloat kForecastRowHeight = 26.0;
+/// Height for the horizontal forecast strip.
+static const CGFloat kForecastRowHeight = 90.0;
 /// Bottom padding below forecast
 static const CGFloat kBottomPadding = 10.0;
 /// Number of forecast rows when forecast_slots isn't configured
@@ -100,7 +100,8 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
     height += showCurrent ? kTopContentHeight : kBottomPadding;
     if (showForecast) {
         if (showCurrent) height += kForecastGap;
-        height += kForecastRowHeight * forecastRows;
+        // Forecast entries are rendered as compact columns across the card.
+        height += kForecastRowHeight;
     }
     return height;
 }
@@ -223,7 +224,7 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
     } else {
         // Provisional height until the forecast fetch completes and
         // -renderForecast: tightens it to the actual row count.
-        self.forecastHeightConstraint.constant = kForecastRowHeight * self.forecastSlots;
+        self.forecastHeightConstraint.constant = kForecastRowHeight;
     }
 
     NSString *condition = [entity weatherCondition];
@@ -363,7 +364,7 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
     NSInteger forecastRows = self.forecastSlots > 0 ? self.forecastSlots : kDefaultForecastRows;
     NSInteger actualRows = MIN(forecastRows, (NSInteger)forecast.count);
     if (actualRows < 1) actualRows = 1;
-    self.forecastHeightConstraint.constant = kForecastRowHeight * actualRows;
+    self.forecastHeightConstraint.constant = kForecastRowHeight;
 
     NSDateFormatter *dayFormatter = [[NSDateFormatter alloc] init];
     // Pin to UTC: forecast datetimes are ISO 8601 with an explicit UTC
@@ -381,8 +382,10 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
     UIFont *textFont = [UIFont systemFontOfSize:11];
     UIFont *iconFont = [HAIconMapper mdiFontOfSize:14];
     UIColor *textColor = [HATheme secondaryTextColor];
-    CGFloat rowHeight = 24.0;
-    CGFloat rowY = 0;
+    CGFloat rowHeight = 22.0;
+    CGFloat fullWidth = self.forecastContainer.bounds.size.width;
+    if (fullWidth <= 0) fullWidth = 280;
+    CGFloat slotWidth = fullWidth / MAX(actualRows, 1);
 
     NSInteger count = MIN(forecastRows, (NSInteger)forecast.count);
     for (NSInteger i = 0; i < count; i++) {
@@ -403,58 +406,38 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
         NSString *mdiName = [HAWeatherHelper mdiIconNameForCondition:dayCondition];
         NSString *dayGlyph = [HAIconMapper glyphForIconName:mdiName];
 
-        // Layout: [Day 30pt] [Icon 20pt] [gap 4pt] [High temp 36pt] [/] [Low temp 36pt]
-        CGFloat x = 0;
-        CGFloat fullWidth = self.forecastContainer.bounds.size.width;
-        if (fullWidth <= 0) fullWidth = 280; // fallback before layout pass
-
-        // Day name label
-        UILabel *dayLabel = [[UILabel alloc] initWithFrame:CGRectMake(x, rowY, 30, rowHeight)];
+        // Each forecast is a compact vertical column, laid out horizontally
+        // across the full card like Home Assistant's desktop weather card.
+        CGFloat x = i * slotWidth;
+        UILabel *dayLabel = [[UILabel alloc] initWithFrame:CGRectMake(x, 0, slotWidth, rowHeight)];
         dayLabel.text = dayName;
         dayLabel.font = textFont;
         dayLabel.textColor = textColor;
-        dayLabel.textAlignment = NSTextAlignmentLeft;
+        dayLabel.textAlignment = NSTextAlignmentCenter;
         [self.forecastContainer addSubview:dayLabel];
-        x += 30;
 
-        // Weather icon
-        UILabel *iconLabel = [[UILabel alloc] initWithFrame:CGRectMake(x, rowY, 20, rowHeight)];
+        UILabel *iconLabel = [[UILabel alloc] initWithFrame:CGRectMake(x, rowHeight, slotWidth, rowHeight)];
         iconLabel.text = dayGlyph ?: @"?";
         iconLabel.font = dayGlyph ? iconFont : textFont;
         iconLabel.textColor = HAWeatherIconColorForCondition(dayCondition);
         iconLabel.textAlignment = NSTextAlignmentCenter;
         [self.forecastContainer addSubview:iconLabel];
-        x += 24;
 
-        // High temp
         NSString *highStr = tempHigh ? [NSString stringWithFormat:tempFormat, tempHigh.doubleValue, unit] : @"";
-        UILabel *highLabel = [[UILabel alloc] initWithFrame:CGRectMake(x, rowY, 36, rowHeight)];
+        UILabel *highLabel = [[UILabel alloc] initWithFrame:CGRectMake(x, rowHeight * 2, slotWidth, rowHeight)];
         highLabel.text = highStr;
         highLabel.font = textFont;
         highLabel.textColor = [HATheme primaryTextColor];
-        highLabel.textAlignment = NSTextAlignmentRight;
+        highLabel.textAlignment = NSTextAlignmentCenter;
         [self.forecastContainer addSubview:highLabel];
-        x += 38;
 
-        // Separator
-        UILabel *sepLabel = [[UILabel alloc] initWithFrame:CGRectMake(x, rowY, 10, rowHeight)];
-        sepLabel.text = @"/";
-        sepLabel.font = textFont;
-        sepLabel.textColor = textColor;
-        sepLabel.textAlignment = NSTextAlignmentCenter;
-        [self.forecastContainer addSubview:sepLabel];
-        x += 10;
-
-        // Low temp
         NSString *lowStr = tempLow ? [NSString stringWithFormat:tempFormat, tempLow.doubleValue, unit] : @"";
-        UILabel *lowLabel = [[UILabel alloc] initWithFrame:CGRectMake(x, rowY, 36, rowHeight)];
-        lowLabel.text = lowStr;
+        UILabel *lowLabel = [[UILabel alloc] initWithFrame:CGRectMake(x, rowHeight * 3, slotWidth, rowHeight)];
+        lowLabel.text = lowStr.length > 0 ? [NSString stringWithFormat:@"%@", lowStr] : @"";
         lowLabel.font = textFont;
         lowLabel.textColor = textColor;
-        lowLabel.textAlignment = NSTextAlignmentLeft;
+        lowLabel.textAlignment = NSTextAlignmentCenter;
         [self.forecastContainer addSubview:lowLabel];
-
-        rowY += rowHeight + 2;
     }
 }
 
