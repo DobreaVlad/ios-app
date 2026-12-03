@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Home Dashboard</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151d;color:#eef3fb;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+body{font-size:16px}
+#app{height:100%;display:flex;flex-direction:column;padding:14px;gap:12px}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.brand{font-size:22px;font-weight:700;letter-spacing:.2px}
+#clock{font-size:19px;color:#c3cede;font-variant-numeric:tabular-nums}
+#status{font-size:12px;color:#f5bd65;margin-left:10px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1.12fr 1fr  .9fr;grid-template-rows:1fr 1fr;gap:12px}
+.panel{background:#1b2431;border:1px solid #293546;border-radius:15px;padding:14px;min-width:0;min-height:0;overflow:hidden}
+.panel h2{font-size:17px;margin:0 0 12px;color:#cbd7e8;font-weight:650}
+.weather{grid-column:1;grid-row:1}
+.heater{grid-column:2;grid-row:1}
+.power{grid-column:1/3;grid-row:2}
+.lights{grid-column:3;grid-row:1/3}
+.bigtemp{font-size:44px;font-weight:300;line-height:1.15;margin:2px 0}
+.weather-desc{font-size:15px;color:#b8c5d6;text-transform:capitalize}
+.weather-meta{display:flex;gap:18px;margin-top:12px;color:#b8c5d6;font-size:13px;flex-wrap:wrap}
+.sunrow{display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid #344153;color:#cbd7e8;font-size:13px}.forecast{display:flex;gap:7px;margin-top:10px;overflow:hidden}.hour{flex:1;min-width:0;background:#222e3d;border-radius:8px;padding:7px 4px;text-align:center;font-size:11px;color:#aebdd0}.hour strong{display:block;color:#f0f4fa;font-size:14px;margin-top:4px}
+.control-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 0}
+.heater-temp{font-size:30px;font-weight:300}
+.muted{color:#9eacbf;font-size:12px}
+.btn{border:0;border-radius:10px;background:#35465c;color:#fff;padding:11px 15px;font-size:15px;font-weight:600;min-height:42px}
+.btn:active{opacity:.7}
+.btn.primary{background:#b56a32}
+.btn.on{background:#287b62}
+.btn.off{background:#465367}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper .btn{min-width:42px;padding:8px}
+.value{font-size:19px;min-width:35px;text-align:center;font-variant-numeric:tabular-nums}
+.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.metric{background:#222e3d;border-radius:11px;padding:10px;min-width:0}
+.metric .label{font-size:12px;color:#aab8ca;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric .val{font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric .unit{font-size:12px;color:#aab8ca;margin-left:3px}
+.bar{height:7px;background:#354356;border-radius:8px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;width:0;background:#53b99a;border-radius:8px}
+.bms{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px}
+.bmsbox{background:#222e3d;border-radius:11px;padding:10px}
+.bmshead{display:flex;justify-content:space-between;font-size:13px;color:#c4d0df;margin-bottom:6px}
+.bmsvolts{font-size:20px;font-weight:600}
+.powerline{display:flex;justify-content:space-between;gap:8px;margin-top:10px;color:#b8c5d6;font-size:13px}
+.light-control{padding:12px 0;border-bottom:1px solid #344153}
+.light-control:last-child{border:0}
+.light-name{font-size:15px;font-weight:600;margin-bottom:9px}
+.slider{width:100%;height:28px;accent-color:#9c79d8}
+.hvac{margin-top:12px;padding-top:10px;border-top:1px solid #344153}
+select{background:#35465c;color:white;border:0;border-radius:8px;padding:9px;font-size:14px}
+input[type=number]{background:#35465c;color:white;border:0;border-radius:8px;padding:9px;width:68px;font-size:16px}
+#setup{position:absolute;inset:0;background:rgba(5,9,15,.96);z-index:5;display:none;padding:22px;overflow:auto}
+#setup.show{display:block}
+#setup h2{margin-top:0}
+#setup label{display:block;color:#bdc9d9;font-size:13px;margin:13px 0 5px}
+#setup input{width:100%;padding:12px;border-radius:8px;border:1px solid #46566b;background:#1b2431;color:white;font-size:16px}
+.note{font-size:12px;color:#9eacbf;line-height:1.5;margin:12px 0}
+.footer{font-size:11px;color:#77869a;text-align:right}
+@media (orientation:portrait){
+ #app{padding:10px;gap:8px}
+ main{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1.15fr}
+ .weather{grid-column:1;grid-row:1}
+ .heater{grid-column:2;grid-row:1}
+ .power{grid-column:1/3;grid-row:2}
+ .lights{grid-column:1/3;grid-row:3;display:grid;grid-template-columns:1fr 1fr;column-gap:15px}
+ .lights h2{grid-column:1/3}
+ .light-control{padding:5px 0}
+ .bigtemp{font-size:35px}
+ .metric-grid{grid-template-columns:repeat(2,1fr);gap:7px}
+ .metric .val{font-size:18px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <div class="top"><div><span class="brand">Home</span><span id="status">● Disconnected</span></div><div id="clock">--:--</div></div>
+ <main>
+  <section class="panel weather">
+   <h2>Cluj-Napoca · Weather</h2>
+   <div class="bigtemp" id="outside-temp">--°</div>
+   <div class="weather-desc" id="weather-state">Waiting for Home Assistant</div>
+   <div class="weather-meta"><span>💨 <b id="wind">--</b></span><span>💧 <b id="humidity">--</b></span></div>
+   <div class="sunrow"><span>☀ Sunrise <b id="sunrise">--:--</b></span><span>🌙 Sunset <b id="sunset">--:--</b></span></div>\n   <div class="forecast" id="forecast"><div class="hour">Hourly<strong>--</strong></div></div>
+  </section>
+  <section class="panel heater">
+   <h2>Diesel heater</h2>
+   <div class="control-row"><div><div class="muted">Room temperature</div><div class="heater-temp"><span id="room-temp">--</span>°C</div></div><button class="btn off" id="heater-toggle" onclick="toggleHeater()">OFF</button></div>
+   <div class="control-row"><span class="muted">Heater level</span><div class="stepper"><button class="btn" onclick="adjustLevel(-1)">−</button><span class="value" id="heater-level">--</span><button class="btn" onclick="adjustLevel(1)">+</button></div></div>
+   <div class="control-row"><span class="muted">Target temperature</span><b id="target-temp">--°C</b></div>
+   <div class="control-row"><span class="muted">Estimated fuel / hour</span><b id="fuel-rate">--</b></div>
+   <div class="hvac">
+    <div class="muted" style="margin-bottom:8px">Air conditioner</div>
+    <div class="controls"><select id="ac-mode" onchange="setAcMode(this.value)"><option value="off">Off</option><option value="cool">Cool</option><option value="heat">Heat</option><option value="fan_only">Fan</option></select><span class="muted">Set °C</span><input id="ac-temp" type="number" min="16" max="30" value="22" onchange="setAcTemp(this.value)"></div>
+   </div>
+  </section>
+  <section class="panel power">
+   <h2>Power · Batteries</h2>
+   <div class="metric-grid">
+    <div class="metric"><div class="label">BMS New voltage</div><div class="val"><span id="bms1-v">--</span><span class="unit">V</span></div><div class="bar"><i id="bms1-bar"></i></div></div>
+    <div class="metric"><div class="label">BMS Old voltage</div><div class="val"><span id="bms2-v">--</span><span class="unit">V</span></div><div class="bar"><i id="bms2-bar"></i></div></div>
+    <div class="metric"><div class="label">BMS New power</div><div class="val"><span id="bms1-p">--</span><span class="unit">W</span></div></div>
+    <div class="metric"><div class="label">BMS Old power</div><div class="val"><span id="bms2-p">--</span><span class="unit">W</span></div></div>
+   </div>
+   <div class="powerline"><span>Starlink <b id="starlink-p">-- W</b></span><span>Heater + water pump <b id="pump-p">-- W</b></span><span>Total loads <b id="total-p">-- W</b></span></div>
+  </section>
+  <section class="panel lights">
+   <h2>Lights & switches</h2>
+   <div class="light-control"><div class="light-name">Water heater + pump</div><button class="btn off" id="pump-toggle" onclick="toggleEntity('switch.led_socket','pump-toggle')">OFF</button></div>
+   <div class="light-control"><div class="light-name">Bedroom WLED</div><button class="btn off" id="wled-toggle" onclick="toggleEntity('light.bedroom_wled_dormitor','wled-toggle')">OFF</button><div class="muted" style="margin-top:8px">Brightness</div><input class="slider" id="wled-brightness" type="range" min="1" max="255" value="128" onchange="setBrightness(this.value)"></div>
+  </section>
+ </main>
+ <div class="footer">Lightweight Home Assistant WebSocket dashboard</div>
+</div>
+<div id="setup">
+ <h2>Connect to Home Assistant</h2>
+ <p class="note">Enter your Home Assistant address and a Long-Lived Access Token. Use the same address you open in Safari, including http:// or https:// and port if needed.</p>
+ <label>Home Assistant URL</label><input id="ha-url" type="text" placeholder="http://192.168.1.100:8123" autocapitalize="off" autocorrect="off">
+ <label>Long-Lived Access Token</label><input id="ha-token" type="password" placeholder="Paste token here" autocapitalize="off" autocorrect="off">
+ <p class="note">The token is stored in this browser's local storage on this iPad. Do not share this HTML file with the token filled in.</p>
+ <div class="controls"><button class="btn primary" onclick="saveSettings()">Connect</button><button class="btn" onclick="closeSetup()">Cancel</button></div>
+</div>
+<script>
+(function(){
+"use strict";
+var HA_URL="", HA_TOKEN="", socket=null, msgId=1, states={}, reconnectTimer=null, requestMap={};
+var IDS={
+ weather:"weather.met_no_46_809522487703276_23_573234587961565",
+ room:"sensor.blynk_device_blynk_zm0hizfy_temperature",
+ target:"number.blynk_device_blynk_zm0hizfy_max_temp",
+ heater:"switch.vevor_diesel_heater_power",
+ level:"number.vevor_diesel_heater_level",
+ fuel:"sensor.vevor_diesel_heater_estimated_hourly_fuel_consumption",
+ bms1v:"sensor.jk_bms_1_total_voltage",bms2v:"sensor.jk_bms_2_total_voltage",
+ bms1p:"sensor.jk_bms_1_total_power",bms2p:"sensor.jk_bms_2_total_power",
+ starlink:"sensor.starlink_power",pumpPower:"sensor.led_power",
+ pump:"switch.led_socket",wled:"light.bedroom_wled_dormitor",ac:"climate.air_conditioner",sun:"sun.sun"
+};
+function $(id){return document.getElementById(id)}
+function val(id){return states[id] ? states[id].state : null}
+function attr(id,key){return states[id] && states[id].attributes ? states[id].attributes[key] : null}
+function number(v){var n=parseFloat(v);return isFinite(n)?n:null}
+function display(id,v,unit){$(id).innerHTML=(v===null||v===undefined||v==="unknown"||v==="unavailable")?"--":String(v)+(unit||"")}
+function timePart(v){if(!v)return "--:--";return String(v).substring(11,16)}
+function setStatus(s,ok){$("status").innerHTML=(ok?"● ":"● ")+s;$("status").style.color=ok?"#64d6a8":"#f5bd65"}
+function send(obj){if(socket&&socket.readyState===1){obj.id=msgId++;socket.send(JSON.stringify(obj));return obj.id}return null}
+function connect(){
+ if(!HA_URL||!HA_TOKEN){$("setup").className="show";return}
+ try{
+  var url=HA_URL.replace(/\/+$/,"").replace(/^http:/,"ws:").replace(/^https:/,"wss:")+"/api/websocket";
+  socket=new WebSocket(url);
+  socket.onopen=function(){setStatus("Socket open",false)};
+  socket.onmessage=function(ev){
+   var d;try{d=JSON.parse(ev.data)}catch(e){return}
+   if(d.type==="auth_required"){socket.send(JSON.stringify({type:"auth",access_token:HA_TOKEN}))}
+   else if(d.type==="auth_ok"){
+    setStatus("Connected",true);send({type:"get_states"});send({type:"subscribe_events",event_type:"state_changed"});requestForecast();
+   }else if(d.type==="auth_invalid"){setStatus("Invalid token",false);$("setup").className="show"}
+   else if(d.type==="result"&&d.success&&d.result&&d.result.length){
+    var i;for(i=0;i<d.result.length;i++){states[d.result[i].entity_id]=d.result[i]}renderAll();
+   }else if(d.type==="event"&&d.event&&d.event.data&&d.event.data.new_state){
+    var ent=d.event.data.new_state;states[ent.entity_id]=ent;renderEntity(ent.entity_id);
+   }
+  };
+  socket.onerror=function(){setStatus("Connection error",false)};
+  socket.onclose=function(){setStatus("Disconnected",false);if(reconnectTimer)clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connect,5000)};
+ }catch(e){setStatus("Cannot connect",false)}
+}
+function requestForecast(){send({type:"call_service",domain:"weather",service:"get_forecasts",target:{entity_id:IDS.weather},service_data:{type:"hourly"},return_response:true})}
+function renderForecast(response){
+ var data=response[IDS.weather],items=data&&data.forecast?data.forecast:[],html="",i,item,dt,temp,condition;
+ for(i=0;i<items.length&&i<5;i++){
+  item=items[i];dt=item.datetime||item.datetime_local||"";temp=item.temperature;
+  condition=item.condition||"";
+  html+='<div class="hour">'+(dt?String(dt).substring(11,16):"—")+'<strong>'+(temp!==undefined?Math.round(temp)+"°":"--")+'</strong>'+String(condition).substring(0,9)+'</div>';
+ }
+ if(html)$("forecast").innerHTML=html;
+}
+function service(domain,serviceName,data){if(!socket||socket.readyState!==1){setStatus("Not connected",false);return}send({type:"call_service",domain:domain,service:serviceName,service_data:data||{}})}
+window.toggleHeater=function(){var on=val(IDS.heater)==="on";service("switch",on?"turn_off":"turn_on",{entity_id:IDS.heater})};
+window.toggleEntity=function(entity,buttonId){var on=val(entity)==="on";service(entity.split(".")[0],on?"turn_off":"turn_on",{entity_id:entity})};
+window.adjustLevel=function(delta){var n=number(val(IDS.level));if(n===null)return;var step=number(attr(IDS.level,"step"))||1;var min=number(attr(IDS.level,"min"))||1;var max=number(attr(IDS.level,"max"))||10;n=Math.max(min,Math.min(max,n+delta*step));service("number","set_value",{entity_id:IDS.level,value:n})};
+window.setAcMode=function(mode){service("climate","set_hvac_mode",{entity_id:IDS.ac,hvac_mode:mode})};
+window.setAcTemp=function(v){var n=number(v);if(n!==null)service("climate","set_temperature",{entity_id:IDS.ac,temperature:n})};
+window.setBrightness=function(v){service("light","turn_on",{entity_id:IDS.wled,brightness:number(v)})};
+function buttonState(buttonId,entity){var on=val(entity)==="on";$(buttonId).innerHTML=on?"ON":"OFF";$(buttonId).className="btn "+(on?"on":"off")}
+function renderEntity(id){
+ if(id===IDS.weather){
+  var t=attr(id,"temperature");display("outside-temp",number(t)!==null?Math.round(t):null,"°");
+  $("weather-state").innerHTML=val(id)||"";
+  display("wind",attr(id,"wind_speed")," "+(attr(id,"wind_speed_unit")||""));
+  display("humidity",attr(id,"humidity"),"%");
+ }
+ if(id===IDS.room)display("room-temp",number(val(id))!==null?number(val(id)).toFixed(1):null);
+ if(id===IDS.target)display("target-temp",val(id),"°C");
+ if(id===IDS.level)display("heater-level",val(id));
+ if(id===IDS.fuel)display("fuel-rate",val(id)," "+(attr(id,"unit_of_measurement")||""));
+ if(id===IDS.heater)buttonState("heater-toggle",id);
+ if(id===IDS.pump)buttonState("pump-toggle",id);
+ if(id===IDS.wled){buttonState("wled-toggle",id);var b=attr(id,"brightness");if(b!==null)$("wled-brightness").value=b}
+ if(id===IDS.bms1v){display("bms1-v",val(id));setBar("bms1-bar",val(id))}
+ if(id===IDS.bms2v){display("bms2-v",val(id));setBar("bms2-bar",val(id))}
+ if(id===IDS.bms1p)display("bms1-p",val(id));
+ if(id===IDS.bms2p)display("bms2-p",val(id));
+ if(id===IDS.starlink)display("starlink-p",val(id)," W");
+ if(id===IDS.pumpPower)display("pump-p",val(id)," W");
+ if(id===IDS.sun){display("sunrise",timePart(attr(id,"next_rising")));display("sunset",timePart(attr(id,"next_setting")))}
+ if(id===IDS.ac){var mode=attr(id,"hvac_mode")||val(id);if(mode)$("ac-mode").value=mode;if(attr(id,"temperature")!==null)$("ac-temp").value=attr(id,"temperature")}
+}
+function setBar(id,v){var n=number(v);$(id).style.width=n===null?"0%":Math.max(0,Math.min(100,(n-24)/4*100))+"%"}
+function renderAll(){
+ var k;for(k in IDS){if(IDS.hasOwnProperty(k))renderEntity(IDS[k])}
+ var a=number(val(IDS.starlink)),b=number(val(IDS.pumpPower));display("total-p",a!==null&&b!==null?(a+b).toFixed(0):null," W");
+}
+window.saveSettings=function(){
+ HA_URL=$("ha-url").value.replace(/\/+$/,"");HA_TOKEN=$("ha-token").value;
+ try{localStorage.setItem("ha_url",HA_URL);localStorage.setItem("ha_token",HA_TOKEN)}catch(e){}
+ $("setup").className="";if(socket){try{socket.close()}catch(e){}}connect();
+};
+window.closeSetup=function(){$("setup").className=""};
+function clock(){var d=new Date();$("clock").innerHTML=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+" · "+("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)}
+$("brand");
+try{HA_URL=localStorage.getItem("ha_url")||"";HA_TOKEN=localStorage.getItem("ha_token")||""}catch(e){}
+clock();setInterval(clock,15000);
+if(!HA_URL||!HA_TOKEN){$("setup").className="show";$("ha-url").value=HA_URL}
+else{connect()}
+})();
+</script>
+</body>
+</html>
