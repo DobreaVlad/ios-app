@@ -190,17 +190,6 @@ static NSDictionary *HACompatibleCard(NSDictionary *card) {
         NSString *graphEntity = entityForKey(@"graph_entity");
         if (graphEntity.length == 0) graphEntity = entityForKey(@"main_temperature");
         NSNumber *graphHours = [card[@"graph_hours"] isKindOfClass:[NSNumber class]] ? card[@"graph_hours"] : @6;
-        if (graphEntity.length > 0) {
-            [cards addObject:@{ @"type": @"sensor", @"entity": graphEntity,
-                               @"graph": @"line", @"name": card[@"graph_title"] ?: @"Interior",
-                               @"hours_to_show": graphHours }];
-        }
-        NSString *outsideEntity = entityForKey(@"outside_graph_entity");
-        if (outsideEntity.length > 0) {
-            [cards addObject:@{ @"type": @"sensor", @"entity": outsideEntity,
-                               @"graph": @"line", @"name": card[@"outside_graph_title"] ?: @"Outside",
-                               @"hours_to_show": graphHours }];
-        }
         NSString *thermostat = entityForKey(@"thermostat");
         if (thermostat.length > 0) {
             NSString *modeEntity = entityForKey(@"mode");
@@ -214,6 +203,12 @@ static NSDictionary *HACompatibleCard(NSDictionary *card) {
         if (mode.length > 0) [cards addObject:@{ @"type": @"tile", @"entity": mode, @"name": @"Mode" }];
         NSString *setpoint = entityForKey(@"setpoint_entity");
         if (setpoint.length > 0) [cards addObject:@{ @"type": @"tile", @"entity": setpoint, @"name": @"Setpoint" }];
+        // Keep only the primary (Blynk) graph and place it after all controls.
+        if (graphEntity.length > 0) {
+            [cards addObject:@{ @"type": @"sensor", @"entity": graphEntity,
+                               @"graph": @"line", @"name": card[@"graph_title"] ?: @"Interior",
+                               @"hours_to_show": graphHours }];
+        }
         compatible[@"cards"] = [cards copy];
     } else if ([type isEqualToString:@"custom:power-flow-card-plus"]) {
         NSDictionary *flowEntities = [card[@"entities"] isKindOfClass:[NSDictionary class]] ? card[@"entities"] : @{};
