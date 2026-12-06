@@ -1830,6 +1830,7 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
             }
             // Thermostat: show_current_as_primary
             if (card[@"show_current_as_primary"]) props[@"show_current_as_primary"] = card[@"show_current_as_primary"];
+            if (card[@"thermostat_graph"]) props[@"thermostat_graph"] = card[@"thermostat_graph"];
 
             // Card-level icon override (tile, button, and other card types)
             if ([card[@"icon"] isKindOfClass:[NSString class]]) props[@"icon"] = card[@"icon"];
