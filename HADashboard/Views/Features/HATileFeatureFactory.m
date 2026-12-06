@@ -4,7 +4,6 @@
 #import "HASliderFeatureView.h"
 #import "HAButtonRowFeatureView.h"
 #import "HAModeFeatureView.h"
-#import "HATrendGraphFeatureView.h"
 #import "HAEntity.h"
 
 /// Feature types handled by HASliderFeatureView
@@ -58,8 +57,6 @@ static NSSet *_modeTypes;
         view = [[HAButtonRowFeatureView alloc] init];
     } else if ([_modeTypes containsObject:type]) {
         view = [[HAModeFeatureView alloc] init];
-    } else if ([type isEqualToString:@"trend-graph"]) {
-        view = [[HATrendGraphFeatureView alloc] init];
     } else {
         // Unsupported feature type — skip silently
         HALogW(@"tile", @"Unsupported feature type: %@", type);
@@ -78,8 +75,6 @@ static NSSet *_modeTypes;
         return [HAButtonRowFeatureView preferredHeight];
     } else if ([_modeTypes containsObject:featureType]) {
         return [HAModeFeatureView preferredHeight];
-    } else if ([featureType isEqualToString:@"trend-graph"]) {
-        return [HATrendGraphFeatureView preferredHeight];
     }
     return 0;
 }
