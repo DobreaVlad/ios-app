@@ -119,6 +119,7 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
 @property (nonatomic, assign) double dragTargetTempLow;
 @property (nonatomic, assign) double dragTargetTempHigh;
 @property (nonatomic, assign) BOOL isDualSetpointMode;
+
 // Dual setpoint UI: two tappable temp buttons replacing tempLabel
 @property (nonatomic, strong) UIButton *dualLowButton;
 @property (nonatomic, strong) UIButton *dualHighButton;
@@ -133,6 +134,10 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
 // Label helpers
 - (NSAttributedString *)secondaryTempAttributedStringForValue:(double)temp;
 @end
+
+static UIColor *HAHeaterOrangeColor(void) {
+    return [UIColor colorWithRed:242.0 / 255.0 green:130.0 / 255.0 blue:2.0 / 255.0 alpha:1.0];
+}
 
 @implementation HAThermostatGaugeCell
 
@@ -1560,7 +1565,7 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
         button.layer.cornerRadius = 8.0;
         button.tag = 200 + (NSInteger)index;
         button.backgroundColor = [option isEqualToString:self.externalModeCurrent]
-            ? [HATheme accentColor]
+            ? HAHeaterOrangeColor()
             : [HATheme controlBackgroundColor];
         [button setTitleColor:[option isEqualToString:self.externalModeCurrent]
             ? [UIColor whiteColor] : [HATheme primaryTextColor]
