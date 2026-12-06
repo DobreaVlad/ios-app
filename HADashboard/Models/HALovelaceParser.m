@@ -202,7 +202,12 @@ static NSDictionary *HACompatibleCard(NSDictionary *card) {
                                @"hours_to_show": graphHours }];
         }
         NSString *thermostat = entityForKey(@"thermostat");
-        if (thermostat.length > 0) [cards addObject:@{ @"type": @"thermostat", @"entity": thermostat }];
+        if (thermostat.length > 0) {
+            NSString *modeEntity = entityForKey(@"mode");
+            NSMutableDictionary *thermostatCard = [@{ @"type": @"thermostat", @"entity": thermostat } mutableCopy];
+            if (modeEntity.length > 0) thermostatCard[@"external_mode_entity"] = modeEntity;
+            [cards addObject:[thermostatCard copy]];
+        }
         NSString *heater = entityForKey(@"heater");
         if (heater.length > 0) [cards addObject:@{ @"type": @"tile", @"entity": heater, @"name": @"Heater", @"features": @[ @{ @"type": @"toggle" } ] }];
         NSString *mode = entityForKey(@"mode");
@@ -1835,6 +1840,9 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
 
             // Card-level icon override (tile, button, and other card types)
             if ([card[@"icon"] isKindOfClass:[NSString class]]) props[@"icon"] = card[@"icon"];
+            if ([card[@"external_mode_entity"] isKindOfClass:[NSString class]]) {
+                props[@"external_mode_entity"] = card[@"external_mode_entity"];
+            }
             // Card-level color override
             if ([card[@"color"] isKindOfClass:[NSString class]]) props[@"color"] = card[@"color"];
             // Button/tile card visibility flags — always set if present in card config.

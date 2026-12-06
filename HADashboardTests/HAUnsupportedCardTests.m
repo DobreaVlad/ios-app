@@ -123,6 +123,7 @@
     XCTAssertNotNil([self itemWithEntityId:@"climate.heater" in:config]);
     XCTAssertNotNil([self itemWithEntityId:@"sensor.outdoor_temperature" in:config]);
     XCTAssertNotNil([self itemWithEntityId:@"number.heater_setpoint" in:config]);
+    XCTAssertEqualObjects([self itemWithEntityId:@"climate.heater" in:config].customProperties[@"external_mode_entity"], @"input_select.heater_mode");
 }
 
 - (void)testDashboardCompatibilityAliases_useNativeCardsAndPreserveLayout {

@@ -895,6 +895,9 @@ static const CGFloat kRowUnitHeight = 56.0;
         }
     } else if ([item.cardType isEqualToString:@"thermostat"]) {
         height = [HAThermostatGaugeCell preferredHeightForWidth:itemWidth] + headingExtra;
+        if ([item.customProperties[@"external_mode_entity"] isKindOfClass:[NSString class]]) {
+            height += 40.0;
+        }
     } else if ([item.cardType isEqualToString:@"gauge"]) {
         height = [HAGaugeCardCell preferredHeightForWidth:itemWidth] + headingExtra;
     } else if ([item.cardType isEqualToString:@"graph"] || [item.cardType isEqualToString:@"mini-graph-card"] ||
@@ -1501,6 +1504,16 @@ static inline NSString *HANormalizeState(id val) {
             if (item.entityId) {
                 if (!map[item.entityId]) map[item.entityId] = [NSMutableArray array];
                 [map[item.entityId] addObject:ip];
+            }
+
+            // Some composite native cards expose an auxiliary entity directly
+            // in their controls, such as the Auto/Manual input_select row on
+            // the Vevor thermostat card. Changes to that entity must refresh
+            // the parent card as well as its own standalone tile.
+            NSString *externalEntity = item.customProperties[@"external_mode_entity"];
+            if ([externalEntity isKindOfClass:[NSString class]] && externalEntity.length > 0) {
+                if (!map[externalEntity]) map[externalEntity] = [NSMutableArray array];
+                if (![map[externalEntity] containsObject:ip]) [map[externalEntity] addObject:ip];
             }
 
             // Map entity IDs from the item's nested entitiesSection

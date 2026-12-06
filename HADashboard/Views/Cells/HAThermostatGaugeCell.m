@@ -41,6 +41,7 @@ static const CGFloat kModeBarBottomPad = 12.0;   // HA web: hui-card-features pa
 static const CGFloat kModeBarSidePad   = 12.0;   // HA web: hui-card-features padding 0 12px 12px
 static const CGFloat kArcToModeGap     = 4.0;   // tiny gap between arc square and mode bar
 static const CGFloat kModeBarCornerRadius = 12.0; // HA web: subtle rounded corners, NOT pill
+static const CGFloat kExternalModeRowHeight = 36.0;
 
 // Max arc square size to prevent absurdly tall cells on wide screens
 static const CGFloat kMaxArcSquare = 400.0;
@@ -98,6 +99,13 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
 @property (nonatomic, copy) NSString *lastBuiltCurrentMode;      // active mode when buttons were built
 // Extra mode selectors (preset, fan, swing) — tappable labels below mode bar
 @property (nonatomic, strong) UIStackView *extraModesStack;
+@property (nonatomic, weak) HAEntity *externalModeEntity;
+@property (nonatomic, copy) NSArray<NSString *> *externalModeOptions;
+@property (nonatomic, copy) NSString *externalModeCurrent;
+@property (nonatomic, strong) NSLayoutConstraint *modeBarBottomToContent;
+@property (nonatomic, strong) NSLayoutConstraint *modeBarBottomToExternal;
+@property (nonatomic, strong) NSLayoutConstraint *externalModeBottomToModeBar;
+@property (nonatomic, strong) NSLayoutConstraint *externalModeBottomToContent;
 // Dual setpoint (heat_cool mode)
 @property (nonatomic, strong) CAShapeLayer *coloredArcHighLayer; // cool side arc
 @property (nonatomic, strong) UIView *thumbHighView;             // cool setpoint thumb
@@ -529,10 +537,18 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     self.extraModesStack.hidden = YES;
     [self.contentView addSubview:self.extraModesStack];
 
+    self.modeBarBottomToContent = [self.modeBar.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-kModeBarBottomPad];
+    self.modeBarBottomToExternal = [self.modeBar.bottomAnchor constraintEqualToAnchor:self.extraModesStack.topAnchor constant:-4.0];
+    self.externalModeBottomToModeBar = [self.extraModesStack.bottomAnchor constraintEqualToAnchor:self.modeBar.topAnchor constant:-4.0];
+    self.externalModeBottomToContent = [self.extraModesStack.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-kModeBarBottomPad];
+    self.modeBarBottomToContent.active = YES;
+    self.modeBarBottomToExternal.active = NO;
+    self.externalModeBottomToModeBar.active = YES;
+    self.externalModeBottomToContent.active = NO;
+
     [NSLayoutConstraint activateConstraints:@[
         [self.modeBar.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:kModeBarSidePad],
         [self.modeBar.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-kModeBarSidePad],
-        [self.modeBar.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-kModeBarBottomPad],
         [self.modeBar.heightAnchor constraintEqualToConstant:kModeBarHeight],
         [self.modeStack.leadingAnchor constraintEqualToAnchor:self.modeBar.leadingAnchor constant:8],
         [self.modeStack.trailingAnchor constraintEqualToAnchor:self.modeBar.trailingAnchor constant:-8],
@@ -541,8 +557,7 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
         // Extra modes: overlaid inside the arc area above mode bar (small text)
         [self.extraModesStack.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:kModeBarSidePad],
         [self.extraModesStack.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-kModeBarSidePad],
-        [self.extraModesStack.bottomAnchor constraintEqualToAnchor:self.modeBar.topAnchor constant:-4],
-        [self.extraModesStack.heightAnchor constraintEqualToConstant:24],
+        [self.extraModesStack.heightAnchor constraintEqualToConstant:kExternalModeRowHeight],
     ]];
 }
 
@@ -576,7 +591,10 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     // HA web architecture: single square container fills the space above the mode bar.
     // Everything (arc, text, +/- buttons) is overlaid inside this square.
     // The container has 8px padding around the SVG (from .container > * { padding: 8px }).
-    CGFloat modeArea = kArcToModeGap + kModeBarHeight + kModeBarBottomPad;
+    CGFloat externalModeArea = self.externalModeOptions.count > 0
+        ? (kExternalModeRowHeight + kArcToModeGap)
+        : 0.0;
+    CGFloat modeArea = kArcToModeGap + kModeBarHeight + kModeBarBottomPad + externalModeArea;
     CGFloat availH = cellH - modeArea;
     // The container fills full width, capped by available height and max size
     CGFloat container = MIN(cellW, MIN(availH, kMaxArcSquare));
@@ -1449,7 +1467,11 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     }
 
     // Extra mode selectors: preset, fan, swing (compact tappable labels above mode bar)
-    // TODO: implement updateExtraModesForEntity: for climate preset/fan/swing modes
+    NSString *externalModeEntityId = configItem.customProperties[@"external_mode_entity"];
+    self.externalModeEntity = externalModeEntityId.length > 0
+        ? [[HAConnectionManager sharedManager] entityForId:externalModeEntityId]
+        : nil;
+    [self updateExternalModeButtons:self.externalModeEntity];
 
     // Mode bar background adapts to theme
     self.modeBar.backgroundColor = [HATheme effectiveDarkMode]
@@ -1462,6 +1484,64 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     [self.contentView bringSubviewToFront:self.thumbHighView];
     [self.contentView bringSubviewToFront:self.thumbView];
 
+}
+
+- (void)updateExternalModeButtons:(HAEntity *)modeEntity {
+    self.externalModeOptions = [modeEntity inputSelectOptions];
+    self.externalModeCurrent = [modeEntity inputSelectCurrentOption];
+
+    // This row is reserved for the external Auto/Manual selector on the
+    // Vevor card. The existing extra-mode row remains available for climate
+    // preset/fan/swing controls on other thermostats.
+    for (UIView *view in self.extraModesStack.arrangedSubviews) {
+        [self.extraModesStack removeArrangedSubview:view];
+        [view removeFromSuperview];
+    }
+    if (self.externalModeOptions.count == 0) {
+        self.extraModesStack.hidden = YES;
+        self.modeBarBottomToExternal.active = NO;
+        self.externalModeBottomToContent.active = NO;
+        self.modeBarBottomToContent.active = YES;
+        self.externalModeBottomToModeBar.active = YES;
+        return;
+    }
+
+    self.modeBarBottomToContent.active = NO;
+    self.externalModeBottomToModeBar.active = NO;
+    self.modeBarBottomToExternal.active = YES;
+    self.externalModeBottomToContent.active = YES;
+
+    for (NSUInteger index = 0; index < self.externalModeOptions.count; index++) {
+        NSString *option = self.externalModeOptions[index];
+        UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+        [button setTitle:option forState:UIControlStateNormal];
+        button.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
+        button.layer.cornerRadius = 8.0;
+        button.tag = 200 + (NSInteger)index;
+        button.backgroundColor = [option isEqualToString:self.externalModeCurrent]
+            ? [HATheme accentColor]
+            : [HATheme controlBackgroundColor];
+        [button setTitleColor:[option isEqualToString:self.externalModeCurrent]
+            ? [UIColor whiteColor] : [HATheme primaryTextColor]
+            forState:UIControlStateNormal];
+        [button addTarget:self action:@selector(externalModeTapped:)
+         forControlEvents:UIControlEventTouchUpInside];
+        [self.extraModesStack addArrangedSubview:button];
+    }
+    self.extraModesStack.hidden = NO;
+    [self setNeedsLayout];
+}
+
+- (void)externalModeTapped:(UIButton *)sender {
+    NSUInteger index = (NSUInteger)(sender.tag - 200);
+    if (!self.externalModeEntity || index >= self.externalModeOptions.count) return;
+    NSString *option = self.externalModeOptions[index];
+    [[HAConnectionManager sharedManager] callService:@"select_option"
+                                            inDomain:@"input_select"
+                                            withData:@{ @"option": option }
+                                            entityId:self.externalModeEntity.entityId];
+    self.externalModeCurrent = option;
+    [self updateExternalModeButtons:self.externalModeEntity];
 }
 
 - (void)buildModeButtons:(NSArray *)modes currentMode:(NSString *)currentMode modeColor:(UIColor *)modeColor {
@@ -1761,6 +1841,18 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     self.availableModes = nil;
     self.currentMode = nil;
     self.currentAction = nil;
+    self.externalModeEntity = nil;
+    self.externalModeOptions = nil;
+    self.externalModeCurrent = nil;
+    self.extraModesStack.hidden = YES;
+    self.modeBarBottomToExternal.active = NO;
+    self.externalModeBottomToContent.active = NO;
+    self.modeBarBottomToContent.active = YES;
+    self.externalModeBottomToModeBar.active = YES;
+    for (UIView *view in self.extraModesStack.arrangedSubviews) {
+        [self.extraModesStack removeArrangedSubview:view];
+        [view removeFromSuperview];
+    }
 
     // Preserve the user's last thermostat change even if the collection view
     // recycles this cell before the debounce interval expires.
