@@ -283,6 +283,12 @@ static NSArray<UIColor *> *sColorPalette;
     if (!section || section.entityIds.count == 0) return;
 
     NSDictionary *props = section.customProperties;
+    BOOL unifiedThermostatGraph = [props[@"thermostat_graph"] boolValue];
+    self.nameLabel.hidden = unifiedThermostatGraph;
+    self.valueLabel.hidden = unifiedThermostatGraph;
+    self.unitLabel.hidden = unifiedThermostatGraph;
+    self.graphTopToValue.active = !unifiedThermostatGraph;
+    self.graphTopToContent.active = unifiedThermostatGraph;
     NSArray *entityConfigs = props[@"entityConfigs"];
 
     // Parse display config: which entities show graph, which show state only
@@ -412,6 +418,11 @@ static NSArray<UIColor *> *sColorPalette;
     } else if (graphEntityIds.count == 1 && primary) {
         // Default color based on unit (single-entity only)
         [self applyDefaultColorForUnit:primary.unitOfMeasurement ?: @""];
+    }
+    if (unifiedThermostatGraph) {
+        UIColor *orange = [UIColor colorWithRed:242.0 / 255.0 green:130.0 / 255.0 blue:2.0 / 255.0 alpha:1.0];
+        self.graphView.lineColor = orange;
+        self.graphView.fillColor = [orange colorWithAlphaComponent:0.14];
     }
 
     // Hours to show (history-graph cards may specify 72h, 168h, etc.)
