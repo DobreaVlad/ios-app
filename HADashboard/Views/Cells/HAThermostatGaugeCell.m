@@ -1397,7 +1397,7 @@ static UIColor *HAHeaterOrangeColor(void) {
     if (!self.thumbDragging) {
         if (showCurrentAsPrimary) {
             if (currentTemp) {
-                self.tempLabel.text = [NSString stringWithFormat:@"%.0f%@", currentTemp.doubleValue, self.tempUnitString];
+                self.tempLabel.text = [NSString stringWithFormat:@"%.1f%@", currentTemp.doubleValue, self.tempUnitString];
             } else {
                 self.tempLabel.text = HALocalizedString(@"cell.thermostat.no_value", @"Temperature label in the thermostat gauge cell, shown when no value is available.");
             }
@@ -1416,7 +1416,7 @@ static UIColor *HAHeaterOrangeColor(void) {
             } else if (effectiveTargetTemp && ![mode isEqualToString:@"off"]) {
                 self.tempLabel.text = [NSString stringWithFormat:@"%.1f%@", effectiveTargetTemp.doubleValue, self.tempUnitString];
             } else if (currentTemp) {
-                self.tempLabel.text = [NSString stringWithFormat:@"%.0f%@", currentTemp.doubleValue, self.tempUnitString];
+                self.tempLabel.text = [NSString stringWithFormat:@"%.1f%@", currentTemp.doubleValue, self.tempUnitString];
             } else {
                 self.tempLabel.text = HALocalizedString(@"cell.thermostat.no_value", @"Temperature label in the thermostat gauge cell, shown when no value is available.");
             }
