@@ -335,9 +335,11 @@ static UIColor *HAConfiguredThermostatGraphColor(NSDictionary *props) {
 
             // Determine color for this entity
             UIColor *color = nil;
-            NSString *colorStr = cfg[@"color"];
-            if (colorStr) {
-                color = [HATheme colorFromString:colorStr];
+            id colorValue = cfg[@"color"];
+            if ([colorValue isKindOfClass:[NSString class]]) {
+                color = [HATheme colorFromString:colorValue];
+            } else if (colorValue) {
+                color = HAConfiguredThermostatGraphColor(@{ @"graph_color": colorValue });
             }
             if (!color) {
                 // Auto-assign from palette

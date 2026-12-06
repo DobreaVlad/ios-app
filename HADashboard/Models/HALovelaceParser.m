@@ -209,7 +209,9 @@ static NSDictionary *HACompatibleCard(NSDictionary *card) {
             [cards addObject:@{ @"type": @"sensor", @"entity": graphEntity,
                                @"graph": @"line", @"name": card[@"graph_title"] ?: @"Interior",
                                @"hours_to_show": graphHours, @"thermostat_graph": @YES,
-                               @"graph_color": card[@"graph_color"] ?: @[] }];
+                               @"graph_color": card[@"graph_color"] ?: @[],
+                               @"entityConfigs": @[ @{ @"entity": graphEntity,
+                                                        @"color": card[@"graph_color"] ?: @[] } ] }];
         }
         compatible[@"cards"] = [cards copy];
     } else if ([type isEqualToString:@"custom:power-flow-card-plus"]) {
