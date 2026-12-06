@@ -101,8 +101,12 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
 @property (nonatomic, strong) UIStackView *extraModesStack;
 @property (nonatomic, strong) UIStackView *speedStack;
 @property (nonatomic, strong) UILabel *speedValueLabel;
+@property (nonatomic, strong) UIStackView *fuelInfoStack;
 @property (nonatomic, weak) HAEntity *externalModeEntity;
 @property (nonatomic, weak) HAEntity *speedEntity;
+@property (nonatomic, weak) HAEntity *fuelRemainingEntity;
+@property (nonatomic, weak) HAEntity *fuelConsumptionEntity;
+@property (nonatomic, weak) HAEntity *chamberTemperatureEntity;
 @property (nonatomic, copy) NSArray<NSString *> *externalModeOptions;
 @property (nonatomic, copy) NSArray<NSString *> *externalModeServiceOptions;
 @property (nonatomic, copy) NSString *externalModeCurrent;
@@ -112,6 +116,8 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
 @property (nonatomic, strong) NSLayoutConstraint *externalModeBottomToContent;
 @property (nonatomic, strong) NSLayoutConstraint *externalModeBottomToSpeed;
 @property (nonatomic, strong) NSLayoutConstraint *speedBottomToContent;
+@property (nonatomic, strong) NSLayoutConstraint *speedBottomToFuel;
+@property (nonatomic, strong) NSLayoutConstraint *fuelBottomToContent;
 // Dual setpoint (heat_cool mode)
 @property (nonatomic, strong) CAShapeLayer *coloredArcHighLayer; // cool side arc
 @property (nonatomic, strong) UIView *thumbHighView;             // cool setpoint thumb
@@ -556,18 +562,30 @@ static UIColor *HAHeaterOrangeColor(void) {
     self.speedStack.hidden = YES;
     [self.contentView addSubview:self.speedStack];
 
+    self.fuelInfoStack = [[UIStackView alloc] init];
+    self.fuelInfoStack.axis = UILayoutConstraintAxisHorizontal;
+    self.fuelInfoStack.distribution = UIStackViewDistributionFillEqually;
+    self.fuelInfoStack.spacing = 8;
+    self.fuelInfoStack.translatesAutoresizingMaskIntoConstraints = NO;
+    self.fuelInfoStack.hidden = YES;
+    [self.contentView addSubview:self.fuelInfoStack];
+
     self.modeBarBottomToContent = [self.modeBar.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-kModeBarBottomPad];
     self.modeBarBottomToExternal = [self.modeBar.bottomAnchor constraintEqualToAnchor:self.extraModesStack.topAnchor constant:-4.0];
     self.externalModeBottomToModeBar = [self.extraModesStack.bottomAnchor constraintEqualToAnchor:self.modeBar.topAnchor constant:-4.0];
     self.externalModeBottomToContent = [self.extraModesStack.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-kModeBarBottomPad];
     self.externalModeBottomToSpeed = [self.extraModesStack.bottomAnchor constraintEqualToAnchor:self.speedStack.topAnchor constant:0.0];
     self.speedBottomToContent = [self.speedStack.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-kModeBarBottomPad];
+    self.speedBottomToFuel = [self.speedStack.bottomAnchor constraintEqualToAnchor:self.fuelInfoStack.topAnchor constant:-6.0];
+    self.fuelBottomToContent = [self.fuelInfoStack.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-kModeBarBottomPad];
     self.modeBarBottomToContent.active = YES;
     self.modeBarBottomToExternal.active = NO;
     self.externalModeBottomToModeBar.active = YES;
     self.externalModeBottomToContent.active = NO;
     self.externalModeBottomToSpeed.active = NO;
     self.speedBottomToContent.active = NO;
+    self.speedBottomToFuel.active = NO;
+    self.fuelBottomToContent.active = NO;
 
     [NSLayoutConstraint activateConstraints:@[
         [self.modeBar.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:kModeBarSidePad],
@@ -584,6 +602,9 @@ static UIColor *HAHeaterOrangeColor(void) {
         [self.speedStack.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:kModeBarSidePad],
         [self.speedStack.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-kModeBarSidePad],
         [self.speedStack.heightAnchor constraintEqualToConstant:48.0],
+        [self.fuelInfoStack.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:kModeBarSidePad],
+        [self.fuelInfoStack.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-kModeBarSidePad],
+        [self.fuelInfoStack.heightAnchor constraintEqualToConstant:44.0],
     ]];
 }
 
@@ -621,7 +642,7 @@ static UIColor *HAHeaterOrangeColor(void) {
         ? (kExternalModeRowHeight + kArcToModeGap)
         : 0.0;
     CGFloat modeArea = self.modeBar.hidden
-        ? (kArcToModeGap + kExternalModeRowHeight + (self.speedStack.hidden ? 0.0 : 48.0) + kModeBarBottomPad)
+        ? (kArcToModeGap + kExternalModeRowHeight + (self.speedStack.hidden ? 0.0 : 48.0) + (self.fuelInfoStack.hidden ? 0.0 : 6.0 + 44.0) + kModeBarBottomPad)
         : (kArcToModeGap + kModeBarHeight + kModeBarBottomPad + externalModeArea);
     CGFloat availH = cellH - modeArea;
     // The container fills full width, capped by available height and max size
@@ -1503,7 +1524,14 @@ static UIColor *HAHeaterOrangeColor(void) {
     self.speedEntity = speedEntityId.length > 0
         ? [[HAConnectionManager sharedManager] entityForId:speedEntityId]
         : nil;
+    NSString *fuelRemainingId = configItem.customProperties[@"fuel_remaining_entity"];
+    NSString *fuelConsumptionId = configItem.customProperties[@"fuel_consumption_entity"];
+    NSString *chamberTemperatureId = configItem.customProperties[@"chamber_temperature_entity"];
+    self.fuelRemainingEntity = fuelRemainingId.length > 0 ? [[HAConnectionManager sharedManager] entityForId:fuelRemainingId] : nil;
+    self.fuelConsumptionEntity = fuelConsumptionId.length > 0 ? [[HAConnectionManager sharedManager] entityForId:fuelConsumptionId] : nil;
+    self.chamberTemperatureEntity = chamberTemperatureId.length > 0 ? [[HAConnectionManager sharedManager] entityForId:chamberTemperatureId] : nil;
     [self updateSpeedControls:self.speedEntity];
+    [self updateFuelInfo];
     [self updateExternalModeButtons:self.externalModeEntity];
 
     // Mode bar background adapts to theme
@@ -1542,6 +1570,9 @@ static UIColor *HAHeaterOrangeColor(void) {
         self.externalModeBottomToContent.active = NO;
         self.externalModeBottomToSpeed.active = NO;
         self.speedBottomToContent.active = NO;
+        self.speedBottomToFuel.active = NO;
+        self.fuelBottomToContent.active = NO;
+        self.fuelInfoStack.hidden = YES;
         self.modeBarBottomToContent.active = YES;
         self.externalModeBottomToModeBar.active = YES;
         return;
@@ -1555,7 +1586,9 @@ static UIColor *HAHeaterOrangeColor(void) {
     self.externalModeBottomToModeBar.active = NO;
     self.externalModeBottomToContent.active = self.speedStack.hidden;
     self.externalModeBottomToSpeed.active = !self.speedStack.hidden;
-    self.speedBottomToContent.active = !self.speedStack.hidden;
+    self.speedBottomToContent.active = !self.speedStack.hidden && self.fuelInfoStack.hidden;
+    self.speedBottomToFuel.active = !self.speedStack.hidden && !self.fuelInfoStack.hidden;
+    self.fuelBottomToContent.active = !self.fuelInfoStack.hidden;
 
     for (NSUInteger index = 0; index < self.externalModeOptions.count; index++) {
         NSString *option = self.externalModeOptions[index];
@@ -1576,6 +1609,33 @@ static UIColor *HAHeaterOrangeColor(void) {
     }
     self.extraModesStack.hidden = NO;
     [self setNeedsLayout];
+}
+
+- (void)updateFuelInfo {
+    for (UIView *view in self.fuelInfoStack.arrangedSubviews) {
+        [self.fuelInfoStack removeArrangedSubview:view];
+        [view removeFromSuperview];
+    }
+    NSArray *entities = @[ self.fuelRemainingEntity ?: [NSNull null],
+                           self.fuelConsumptionEntity ?: [NSNull null],
+                           self.chamberTemperatureEntity ?: [NSNull null] ];
+    NSArray *titles = @[ @"Fuel", @"Consumption", @"Chamber" ];
+    BOOL hasFuelInfo = NO;
+    for (NSUInteger index = 0; index < entities.count; index++) {
+        id value = entities[index];
+        if (value == [NSNull null]) continue;
+        HAEntity *entity = (HAEntity *)value;
+        hasFuelInfo = YES;
+        UILabel *label = [[UILabel alloc] init];
+        label.numberOfLines = 2;
+        label.textAlignment = NSTextAlignmentCenter;
+        label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
+        label.textColor = [HATheme primaryTextColor];
+        NSString *unit = entity.unitOfMeasurement ?: @"";
+        label.text = [NSString stringWithFormat:@"%@\n%@%@", titles[index], entity.state ?: @"—", unit.length ? [NSString stringWithFormat:@" %@", unit] : @""];
+        [self.fuelInfoStack addArrangedSubview:label];
+    }
+    self.fuelInfoStack.hidden = !hasFuelInfo;
 }
 
 - (void)updateSpeedControls:(HAEntity *)speedEntity {
@@ -1933,16 +1993,22 @@ static UIColor *HAHeaterOrangeColor(void) {
     self.currentAction = nil;
     self.externalModeEntity = nil;
     self.speedEntity = nil;
+    self.fuelRemainingEntity = nil;
+    self.fuelConsumptionEntity = nil;
+    self.chamberTemperatureEntity = nil;
     self.externalModeOptions = nil;
     self.externalModeServiceOptions = nil;
     self.externalModeCurrent = nil;
     self.modeBar.hidden = NO;
     self.extraModesStack.hidden = YES;
     self.speedStack.hidden = YES;
+    self.fuelInfoStack.hidden = YES;
     self.modeBarBottomToExternal.active = NO;
     self.externalModeBottomToContent.active = NO;
     self.externalModeBottomToSpeed.active = NO;
     self.speedBottomToContent.active = NO;
+    self.speedBottomToFuel.active = NO;
+    self.fuelBottomToContent.active = NO;
     self.modeBarBottomToContent.active = YES;
     self.externalModeBottomToModeBar.active = YES;
     for (UIView *view in self.extraModesStack.arrangedSubviews) {

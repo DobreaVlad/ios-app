@@ -196,6 +196,9 @@ static NSDictionary *HACompatibleCard(NSDictionary *card) {
             NSMutableDictionary *thermostatCard = [@{ @"type": @"thermostat", @"entity": thermostat } mutableCopy];
             if (modeEntity.length > 0) thermostatCard[@"external_mode_entity"] = modeEntity;
             thermostatCard[@"speed_entity"] = entityForKey(@"speed_entity") ?: @"number.vevor_diesel_heater_level";
+            thermostatCard[@"fuel_remaining_entity"] = entityForKey(@"fuel_remaining_entity") ?: @"sensor.vevor_diesel_heater_estimated_fuel_remaining";
+            thermostatCard[@"fuel_consumption_entity"] = entityForKey(@"fuel_consumption_entity") ?: @"sensor.vevor_diesel_heater_estimated_hourly_fuel_consumption";
+            thermostatCard[@"chamber_temperature_entity"] = entityForKey(@"chamber_temperature_entity") ?: @"sensor.vevor_diesel_heater_interior_temperature";
             // Show the chamber/main temperature prominently, with the setpoint
             // as the smaller secondary value underneath.
             thermostatCard[@"show_current_as_primary"] = @YES;
@@ -1833,6 +1836,10 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
             if (card[@"show_current_as_primary"]) props[@"show_current_as_primary"] = card[@"show_current_as_primary"];
             if (card[@"thermostat_graph"]) props[@"thermostat_graph"] = card[@"thermostat_graph"];
             if (card[@"graph_color"]) props[@"graph_color"] = card[@"graph_color"];
+            for (NSString *entityKey in @[@"speed_entity", @"fuel_remaining_entity",
+                                          @"fuel_consumption_entity", @"chamber_temperature_entity"]) {
+                if (card[entityKey]) props[entityKey] = card[entityKey];
+            }
 
             // Card-level icon override (tile, button, and other card types)
             if ([card[@"icon"] isKindOfClass:[NSString class]]) props[@"icon"] = card[@"icon"];
