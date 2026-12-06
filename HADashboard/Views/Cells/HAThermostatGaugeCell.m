@@ -101,6 +101,7 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
 @property (nonatomic, strong) UIStackView *extraModesStack;
 @property (nonatomic, weak) HAEntity *externalModeEntity;
 @property (nonatomic, copy) NSArray<NSString *> *externalModeOptions;
+@property (nonatomic, copy) NSArray<NSString *> *externalModeServiceOptions;
 @property (nonatomic, copy) NSString *externalModeCurrent;
 @property (nonatomic, strong) NSLayoutConstraint *modeBarBottomToContent;
 @property (nonatomic, strong) NSLayoutConstraint *modeBarBottomToExternal;
@@ -1487,17 +1488,21 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
 }
 
 - (void)updateExternalModeButtons:(HAEntity *)modeEntity {
-    self.externalModeOptions = [modeEntity inputSelectOptions];
-    self.externalModeCurrent = [modeEntity inputSelectCurrentOption];
+    // Keep the compact row stable for the Vevor heater. “On” is the user-facing
+    // label for the existing “Manual” input_select option.
+    self.externalModeOptions = modeEntity ? @[ @"Auto", @"On", @"Off", @"Vacation" ] : @[];
+    self.externalModeServiceOptions = modeEntity ? @[ @"Auto", @"Manual", @"Off", @"Vacation" ] : @[];
+    NSString *currentOption = [modeEntity inputSelectCurrentOption];
+    self.externalModeCurrent = [currentOption isEqualToString:@"Manual"] ? @"On" : currentOption;
 
-    // This row is reserved for the external Auto/Manual selector on the
-    // Vevor card. The existing extra-mode row remains available for climate
+    // This row is reserved for the external heater mode selector on the Vevor
+    // card. The existing extra-mode row remains available for climate
     // preset/fan/swing controls on other thermostats.
     for (UIView *view in self.extraModesStack.arrangedSubviews) {
         [self.extraModesStack removeArrangedSubview:view];
         [view removeFromSuperview];
     }
-    if (self.externalModeOptions.count == 0) {
+    if (!modeEntity || self.externalModeOptions.count == 0) {
         self.extraModesStack.hidden = YES;
         self.modeBarBottomToExternal.active = NO;
         self.externalModeBottomToContent.active = NO;
@@ -1535,7 +1540,7 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
 - (void)externalModeTapped:(UIButton *)sender {
     NSUInteger index = (NSUInteger)(sender.tag - 200);
     if (!self.externalModeEntity || index >= self.externalModeOptions.count) return;
-    NSString *option = self.externalModeOptions[index];
+    NSString *option = self.externalModeServiceOptions[index];
     [[HAConnectionManager sharedManager] callService:@"select_option"
                                             inDomain:@"input_select"
                                             withData:@{ @"option": option }
@@ -1843,6 +1848,7 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     self.currentAction = nil;
     self.externalModeEntity = nil;
     self.externalModeOptions = nil;
+    self.externalModeServiceOptions = nil;
     self.externalModeCurrent = nil;
     self.extraModesStack.hidden = YES;
     self.modeBarBottomToExternal.active = NO;
