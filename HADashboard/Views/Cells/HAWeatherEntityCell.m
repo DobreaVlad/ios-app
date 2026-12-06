@@ -377,7 +377,9 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
         ? [NSTimeZone localTimeZone]
         : [NSTimeZone timeZoneForSecondsFromGMT:0];
     if ([self.forecastType isEqualToString:@"hourly"]) {
-        [dayFormatter setDateFormat:@"h:mm a"];
+        // Keep hourly columns compact on the iPad: show only the local hour
+        // (for example, “11”) instead of the full “11:00 AM” timestamp.
+        [dayFormatter setDateFormat:@"H"];
     } else {
         [dayFormatter setDateFormat:@"EEE"];
     }
