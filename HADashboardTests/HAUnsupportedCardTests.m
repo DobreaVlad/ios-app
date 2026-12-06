@@ -127,6 +127,7 @@
     XCTAssertNil([self itemWithEntityId:@"input_select.heater_mode" in:config]);
     XCTAssertNil([self itemWithEntityId:@"number.heater_setpoint" in:config]);
     XCTAssertEqualObjects([self itemWithEntityId:@"climate.heater" in:config].customProperties[@"external_mode_entity"], @"input_select.heater_mode");
+    XCTAssertEqualObjects([self itemWithEntityId:@"climate.heater" in:config].customProperties[@"show_current_as_primary"], @YES);
 }
 
 - (void)testDashboardCompatibilityAliases_useNativeCardsAndPreserveLayout {
