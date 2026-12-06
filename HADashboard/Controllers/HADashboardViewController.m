@@ -821,6 +821,7 @@ static const CGFloat kRowUnitHeight = 56.0;
 
 - (CGFloat)heightForItemAtIndexPath:(NSIndexPath *)indexPath itemWidth:(CGFloat)itemWidth {
     HADashboardConfigItem *item = [self itemAtIndexPath:indexPath];
+    if (!item) return 1.0;
     HADashboardConfigSection *section = [self sectionAtIndex:indexPath.section];
     HAEntity *entity = [[HAConnectionManager sharedManager] entityForId:item.entityId];
     BOOL stateDependent = NO;
@@ -849,6 +850,7 @@ static const CGFloat kRowUnitHeight = 56.0;
     stateDependentHeight:(BOOL *)stateDependentHeight {
     // Set for every branch whose height reads entity state or attributes.
     if (stateDependentHeight) *stateDependentHeight = NO;
+    if (!item) return 1.0;
     // Extra height for items that have a heading above the card
     BOOL hasHeading = (item.customProperties[@"headingIcon"] != nil && item.displayName.length > 0);
     CGFloat headingExtra = hasHeading ? [HABaseEntityCell headingHeight] : 0;
@@ -2096,6 +2098,10 @@ static inline NSString *HANormalizeState(id val) {
 
     HADashboardConfigItem *item = [self itemAtIndexPath:indexPath];
     HADashboardConfigSection *section = [self sectionAtIndex:indexPath.section];
+    if (!item) {
+        NSString *reuseId = [HAEntityCellFactory reuseIdentifierForEntity:nil cardType:nil];
+        return [collectionView dequeueReusableCellWithReuseIdentifier:reuseId forIndexPath:indexPath];
+    }
     HAConnectionManager *conn = [HAConnectionManager sharedManager];
     HAEntity *entity = [conn entityForId:item.entityId];
     NSDictionary *allEntities = [conn allEntities];
@@ -2341,13 +2347,14 @@ isFullWidthItemAtIndexPath:(NSIndexPath *)indexPath {
                       layout:(UICollectionViewLayout *)layout
      cardTypeForItemAtIndexPath:(NSIndexPath *)indexPath {
     HADashboardConfigItem *item = [self itemAtIndexPath:indexPath];
-    return item.cardType;
+    return item.cardType ?: @"";
 }
 
 - (NSInteger)collectionView:(UICollectionView *)collectionView
                      layout:(UICollectionViewLayout *)layout
   entityCountForItemAtIndexPath:(NSIndexPath *)indexPath {
     HADashboardConfigItem *item = [self itemAtIndexPath:indexPath];
+    if (!item) return 0;
     HADashboardConfigSection *section = item.entitiesSection ?: [self sectionAtIndex:indexPath.section];
     return (NSInteger)section.entityIds.count;
 }
@@ -2367,6 +2374,7 @@ isFullWidthItemAtIndexPath:(NSIndexPath *)indexPath {
 
     HADashboardConfigItem *item = [self itemAtIndexPath:indexPath];
     HADashboardConfigSection *section = [self sectionAtIndex:indexPath.section];
+    if (!item) return CGSizeMake(1.0, 1.0);
 
     // Use 12-column sub-grid system (matching columnar layout).
     // Calculate cell width proportionally: each column = (totalWidth - 11*spacing) / 12,
