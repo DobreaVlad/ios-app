@@ -4,16 +4,6 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
-    inputs:
-      release_version:
-        description: 'Numeric marketing version to upload to App Store Connect (for example, 1.2.6)'
-        required: true
-        type: string
-      ipa_only:
-        description: 'Build the signed iOS 9-compatible IPA without simulator tests or TestFlight upload'
-        required: false
-        default: false
-        type: boolean
 
 env:
   SCHEME: HADashboard
@@ -28,7 +18,7 @@ env:
 
 jobs:
   build-and-test:
-    if: github.event_name != 'workflow_dispatch' || inputs.ipa_only != true
+    if: github.event_name != 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -52,14 +42,12 @@ jobs:
 
       - name: Set version
         id: version
-        env:
-          REQUESTED_VERSION: ${{ inputs.release_version }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF#refs/tags/v}"
           elif [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            VERSION="$REQUESTED_VERSION"
+            VERSION="0.0.0"
           else
             VERSION="0.0.0-dev"
           fi
@@ -164,10 +152,9 @@ jobs:
     needs: [build-and-test, verify-ios9-slices]
     if: >-
       always() && needs.verify-ios9-slices.result == 'success' &&
-      (needs.build-and-test.result == 'success' ||
-       (github.event_name == 'workflow_dispatch' && inputs.ipa_only == true)) &&
+      (needs.build-and-test.result == 'success' || github.event_name == 'workflow_dispatch') &&
       ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
-       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_version != ''))
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: macos-latest
     timeout-minutes: 45
     permissions:
@@ -215,12 +202,10 @@ jobs:
 
       - name: Set version from tag
         id: version
-        env:
-          REQUESTED_VERSION: ${{ inputs.release_version }}
         run: |
           set -euo pipefail
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            VERSION="$REQUESTED_VERSION"
+            VERSION="0.0.0"
           else
             VERSION="${GITHUB_REF#refs/tags/v}"
           fi
@@ -238,7 +223,7 @@ jobs:
           echo "Version: $VERSION (build $BUILD_NUMBER)"
 
       - name: Validate curated release notes
-        if: inputs.ipa_only != true
+        if: github.event_name == 'push'
         run: |
           VERSION=${{ steps.version.outputs.version }}
           NOTES="docs/releases/v${VERSION}.md"
@@ -665,7 +650,7 @@ jobs:
 
       # ── Step 5: Upload only the verified modern archive ─────────────
       - name: Export modern App Store archive (uploads to TestFlight)
-        if: inputs.ipa_only != true
+        if: github.event_name == 'push'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
