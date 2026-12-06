@@ -101,6 +101,7 @@ jobs:
 
   # ── Verify immutable stubs and compile both iOS 9 release slices ─────
   verify-ios9-slices:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 30
     permissions:
@@ -147,14 +148,64 @@ jobs:
           HADASHBOARD_SLICES_ONLY: YES
         run: scripts/build.sh device
 
+  # Manual iPad build: Sideloadly applies the user's signing identity.
+  build-unsigned-ipad-ipa:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$XCODE" ]; then XCODE=/Applications/Xcode.app; fi
+          test -d "$XCODE"
+          sudo xcode-select -s "$XCODE"
+
+      - name: Download iOS 9 SDK stubs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          STUBS_DIR="$RUNNER_TEMP/xcode13-sdk-stubs"
+          mkdir -p "$STUBS_DIR"
+          gh release download "$XCODE13_SDK_STUBS_RELEASE" \
+            --repo ha-dashboard/ios-app \
+            --pattern iPhoneOS-armv7-stubs.tar.gz \
+            --dir "$STUBS_DIR"
+          ARCHIVE="$STUBS_DIR/iPhoneOS-armv7-stubs.tar.gz"
+          echo "$XCODE13_SDK_STUBS_SHA256  $ARCHIVE" | shasum -a 256 -c -
+          tar xzf "$ARCHIVE" -C "$STUBS_DIR"
+          echo "XCODE13_SDK_PATH=$STUBS_DIR/iPhoneOS.sdk" >> "$GITHUB_ENV"
+
+      - name: Build unsigned iPad IPA
+        env:
+          HADASHBOARD_UNSIGNED: YES
+        run: |
+          set -euo pipefail
+          APP="$(scripts/build.sh device)"
+          mkdir -p build/unsigned-ipa/Payload
+          cp -R "$APP" build/unsigned-ipa/Payload/
+          (cd build/unsigned-ipa && zip -qry ../HADashboard-iPad-unsigned.ipa Payload)
+
+      - name: Upload IPA for Sideloadly
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipad-ipa
+          path: build/HADashboard-iPad-unsigned.ipa
+          if-no-files-found: error
+
   # ── Universal armv7+arm64 release ────────────────────────────────────
   archive-release:
     needs: [build-and-test, verify-ios9-slices]
     if: >-
-      always() && needs.verify-ios9-slices.result == 'success' &&
-      (needs.build-and-test.result == 'success' || github.event_name == 'workflow_dispatch') &&
-      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
-       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
+      needs.build-and-test.result == 'success' &&
+      needs.verify-ios9-slices.result == 'success'
     runs-on: macos-latest
     timeout-minutes: 45
     permissions:
