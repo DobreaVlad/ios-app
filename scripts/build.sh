@@ -377,7 +377,8 @@ build_device() {
         SIGNING_FLAGS+=(CODE_SIGN_STYLE=Manual PROVISIONING_PROFILE_SPECIFIER="HADashboard Development")
     fi
 
-    xcodebuild \
+    local XCODEBUILD_LOG="$BUILD_DIR/arm64-xcodebuild.log"
+    if ! xcodebuild \
         -project "$PROJECT_DIR/HADashboard.xcodeproj" \
         -scheme HADashboard \
         ${APP_STORE_CONNECT_FLAGS[@]+"${APP_STORE_CONNECT_FLAGS[@]}"} \
@@ -396,7 +397,11 @@ build_device() {
         ENABLE_DEBUG_DYLIB=NO \
         "${SIGNING_FLAGS[@]}" \
         ${PROVISIONING_UPDATE_FLAGS[@]+"${PROVISIONING_UPDATE_FLAGS[@]}"} \
-        build
+        build >"$XCODEBUILD_LOG" 2>&1; then
+            echo "arm64 template linker diagnostics:" >&2
+            grep -E -A4 -B2 'error:|Undefined symbols|symbol\(s\) not found|duplicate symbol' "$XCODEBUILD_LOG" >&2 || cat "$XCODEBUILD_LOG" >&2
+            exit 1
+        fi
 
     local ARM64_APP="$ARM64_BUILD/Build/Products/Debug-iphoneos/HA Dashboard.app"
     if [ ! -d "$ARM64_APP" ]; then
