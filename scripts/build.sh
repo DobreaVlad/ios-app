@@ -394,7 +394,7 @@ build_device() {
         "CURRENT_PROJECT_VERSION=$BUILD_NUMBER" \
         "${SIGNING_FLAGS[@]}" \
         ${PROVISIONING_UPDATE_FLAGS[@]+"${PROVISIONING_UPDATE_FLAGS[@]}"} \
-        build 2>&1 | grep -E '(error:|BUILD)' | tail -5 >&2
+        build
 
     local ARM64_APP="$ARM64_BUILD/Build/Products/Debug-iphoneos/HA Dashboard.app"
     if [ ! -d "$ARM64_APP" ]; then
