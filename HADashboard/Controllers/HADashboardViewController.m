@@ -896,7 +896,9 @@ static const CGFloat kRowUnitHeight = 56.0;
     } else if ([item.cardType isEqualToString:@"thermostat"]) {
         height = [HAThermostatGaugeCell preferredHeightForWidth:itemWidth] + headingExtra;
         if ([item.customProperties[@"external_mode_entity"] isKindOfClass:[NSString class]]) {
-            height += 40.0 - 50.0;
+            // Replace the hidden HVAC mode bar with the external mode row and
+            // the larger heater-speed row.
+            height += 40.0;
         }
     } else if ([item.cardType isEqualToString:@"gauge"]) {
         height = [HAGaugeCardCell preferredHeightForWidth:itemWidth] + headingExtra;

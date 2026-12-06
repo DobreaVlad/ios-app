@@ -99,7 +99,10 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
 @property (nonatomic, copy) NSString *lastBuiltCurrentMode;      // active mode when buttons were built
 // Extra mode selectors (preset, fan, swing) — tappable labels below mode bar
 @property (nonatomic, strong) UIStackView *extraModesStack;
+@property (nonatomic, strong) UIStackView *speedStack;
+@property (nonatomic, strong) UILabel *speedValueLabel;
 @property (nonatomic, weak) HAEntity *externalModeEntity;
+@property (nonatomic, weak) HAEntity *speedEntity;
 @property (nonatomic, copy) NSArray<NSString *> *externalModeOptions;
 @property (nonatomic, copy) NSArray<NSString *> *externalModeServiceOptions;
 @property (nonatomic, copy) NSString *externalModeCurrent;
@@ -107,6 +110,8 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
 @property (nonatomic, strong) NSLayoutConstraint *modeBarBottomToExternal;
 @property (nonatomic, strong) NSLayoutConstraint *externalModeBottomToModeBar;
 @property (nonatomic, strong) NSLayoutConstraint *externalModeBottomToContent;
+@property (nonatomic, strong) NSLayoutConstraint *externalModeBottomToSpeed;
+@property (nonatomic, strong) NSLayoutConstraint *speedBottomToContent;
 // Dual setpoint (heat_cool mode)
 @property (nonatomic, strong) CAShapeLayer *coloredArcHighLayer; // cool side arc
 @property (nonatomic, strong) UIView *thumbHighView;             // cool setpoint thumb
@@ -538,14 +543,26 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     self.extraModesStack.hidden = YES;
     [self.contentView addSubview:self.extraModesStack];
 
+    self.speedStack = [[UIStackView alloc] init];
+    self.speedStack.axis = UILayoutConstraintAxisHorizontal;
+    self.speedStack.distribution = UIStackViewDistributionFillEqually;
+    self.speedStack.spacing = 8;
+    self.speedStack.translatesAutoresizingMaskIntoConstraints = NO;
+    self.speedStack.hidden = YES;
+    [self.contentView addSubview:self.speedStack];
+
     self.modeBarBottomToContent = [self.modeBar.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-kModeBarBottomPad];
     self.modeBarBottomToExternal = [self.modeBar.bottomAnchor constraintEqualToAnchor:self.extraModesStack.topAnchor constant:-4.0];
     self.externalModeBottomToModeBar = [self.extraModesStack.bottomAnchor constraintEqualToAnchor:self.modeBar.topAnchor constant:-4.0];
     self.externalModeBottomToContent = [self.extraModesStack.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-kModeBarBottomPad];
+    self.externalModeBottomToSpeed = [self.extraModesStack.bottomAnchor constraintEqualToAnchor:self.speedStack.topAnchor constant:-6.0];
+    self.speedBottomToContent = [self.speedStack.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-kModeBarBottomPad];
     self.modeBarBottomToContent.active = YES;
     self.modeBarBottomToExternal.active = NO;
     self.externalModeBottomToModeBar.active = YES;
     self.externalModeBottomToContent.active = NO;
+    self.externalModeBottomToSpeed.active = NO;
+    self.speedBottomToContent.active = NO;
 
     [NSLayoutConstraint activateConstraints:@[
         [self.modeBar.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:kModeBarSidePad],
@@ -559,6 +576,9 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
         [self.extraModesStack.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:kModeBarSidePad],
         [self.extraModesStack.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-kModeBarSidePad],
         [self.extraModesStack.heightAnchor constraintEqualToConstant:kExternalModeRowHeight],
+        [self.speedStack.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:kModeBarSidePad],
+        [self.speedStack.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-kModeBarSidePad],
+        [self.speedStack.heightAnchor constraintEqualToConstant:48.0],
     ]];
 }
 
@@ -596,7 +616,7 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
         ? (kExternalModeRowHeight + kArcToModeGap)
         : 0.0;
     CGFloat modeArea = self.modeBar.hidden
-        ? (kArcToModeGap + kExternalModeRowHeight + kModeBarBottomPad)
+        ? (kArcToModeGap + kExternalModeRowHeight + (self.speedStack.hidden ? 0.0 : 6.0 + 48.0) + kModeBarBottomPad)
         : (kArcToModeGap + kModeBarHeight + kModeBarBottomPad + externalModeArea);
     CGFloat availH = cellH - modeArea;
     // The container fills full width, capped by available height and max size
@@ -1474,6 +1494,11 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     self.externalModeEntity = externalModeEntityId.length > 0
         ? [[HAConnectionManager sharedManager] entityForId:externalModeEntityId]
         : nil;
+    NSString *speedEntityId = configItem.customProperties[@"speed_entity"];
+    self.speedEntity = speedEntityId.length > 0
+        ? [[HAConnectionManager sharedManager] entityForId:speedEntityId]
+        : nil;
+    [self updateSpeedControls:self.speedEntity];
     [self updateExternalModeButtons:self.externalModeEntity];
 
     // Mode bar background adapts to theme
@@ -1507,8 +1532,11 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     if (!modeEntity || self.externalModeOptions.count == 0) {
         self.modeBar.hidden = NO;
         self.extraModesStack.hidden = YES;
+        self.speedStack.hidden = YES;
         self.modeBarBottomToExternal.active = NO;
         self.externalModeBottomToContent.active = NO;
+        self.externalModeBottomToSpeed.active = NO;
+        self.speedBottomToContent.active = NO;
         self.modeBarBottomToContent.active = YES;
         self.externalModeBottomToModeBar.active = YES;
         return;
@@ -1520,7 +1548,9 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     self.modeBarBottomToContent.active = NO;
     self.modeBarBottomToExternal.active = NO;
     self.externalModeBottomToModeBar.active = NO;
-    self.externalModeBottomToContent.active = YES;
+    self.externalModeBottomToContent.active = self.speedStack.hidden;
+    self.externalModeBottomToSpeed.active = !self.speedStack.hidden;
+    self.speedBottomToContent.active = !self.speedStack.hidden;
 
     for (NSUInteger index = 0; index < self.externalModeOptions.count; index++) {
         NSString *option = self.externalModeOptions[index];
@@ -1541,6 +1571,50 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     }
     self.extraModesStack.hidden = NO;
     [self setNeedsLayout];
+}
+
+- (void)updateSpeedControls:(HAEntity *)speedEntity {
+    for (UIView *view in self.speedStack.arrangedSubviews) {
+        [self.speedStack removeArrangedSubview:view];
+        [view removeFromSuperview];
+    }
+    self.speedStack.hidden = speedEntity == nil;
+    if (!speedEntity) return;
+
+    UIButton *(^button)(NSString *, NSInteger) = ^UIButton *(NSString *title, NSInteger tag) {
+        UIButton *control = [UIButton buttonWithType:UIButtonTypeSystem];
+        [control setTitle:title forState:UIControlStateNormal];
+        control.titleLabel.font = [UIFont systemFontOfSize:20 weight:UIFontWeightSemibold];
+        control.layer.cornerRadius = 8.0;
+        control.backgroundColor = [HATheme controlBackgroundColor];
+        [control setTitleColor:[HATheme primaryTextColor] forState:UIControlStateNormal];
+        control.tag = tag;
+        [control addTarget:self action:@selector(speedButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
+        return control;
+    };
+    [self.speedStack addArrangedSubview:button(@"−", -1)];
+    self.speedValueLabel = [[UILabel alloc] init];
+    self.speedValueLabel.textAlignment = NSTextAlignmentCenter;
+    self.speedValueLabel.font = [UIFont systemFontOfSize:20 weight:UIFontWeightSemibold];
+    self.speedValueLabel.textColor = [HATheme primaryTextColor];
+    self.speedValueLabel.text = [NSString stringWithFormat:@"Speed %@", speedEntity.state ?: @"—"];
+    [self.speedStack addArrangedSubview:self.speedValueLabel];
+    [self.speedStack addArrangedSubview:button(@"+", 1)];
+}
+
+- (void)speedButtonTapped:(UIButton *)sender {
+    if (!self.speedEntity) return;
+    double value = self.speedEntity.state.doubleValue + sender.tag;
+    double minValue = [self.speedEntity.attributes[@"min"] doubleValue];
+    double maxValue = [self.speedEntity.attributes[@"max"] doubleValue];
+    if (maxValue <= minValue) { minValue = 1.0; maxValue = 10.0; }
+    value = MIN(MAX(value, minValue), maxValue);
+    [[HAConnectionManager sharedManager] callService:@"set_value"
+                                            inDomain:@"number"
+                                            withData:@{ @"value": @(value) }
+                                            entityId:self.speedEntity.entityId];
+    self.speedEntity.state = [NSString stringWithFormat:@"%.0f", value];
+    [self updateSpeedControls:self.speedEntity];
 }
 
 - (void)externalModeTapped:(UIButton *)sender {
@@ -1853,13 +1927,17 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     self.currentMode = nil;
     self.currentAction = nil;
     self.externalModeEntity = nil;
+    self.speedEntity = nil;
     self.externalModeOptions = nil;
     self.externalModeServiceOptions = nil;
     self.externalModeCurrent = nil;
     self.modeBar.hidden = NO;
     self.extraModesStack.hidden = YES;
+    self.speedStack.hidden = YES;
     self.modeBarBottomToExternal.active = NO;
     self.externalModeBottomToContent.active = NO;
+    self.externalModeBottomToSpeed.active = NO;
+    self.speedBottomToContent.active = NO;
     self.modeBarBottomToContent.active = YES;
     self.externalModeBottomToModeBar.active = YES;
     for (UIView *view in self.extraModesStack.arrangedSubviews) {
