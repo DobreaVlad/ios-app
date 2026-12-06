@@ -196,6 +196,7 @@ static NSDictionary *HACompatibleCard(NSDictionary *card) {
             NSMutableDictionary *thermostatCard = [@{ @"type": @"thermostat", @"entity": thermostat } mutableCopy];
             if (modeEntity.length > 0) thermostatCard[@"external_mode_entity"] = modeEntity;
             thermostatCard[@"speed_entity"] = entityForKey(@"speed_entity") ?: @"number.vevor_diesel_heater_level";
+            thermostatCard[@"show_current_as_primary"] = @NO;
             [cards addObject:[thermostatCard copy]];
         }
         // Keep only the primary (Blynk) graph and place it after all controls.

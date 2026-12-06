@@ -28,6 +28,8 @@ static NSArray<UIColor *> *sColorPalette;
 @property (nonatomic, assign) NSInteger hoursToShow; // 0 = default (24)
 @property (nonatomic, strong) NSLayoutConstraint *graphBottomToStats;
 @property (nonatomic, strong) NSLayoutConstraint *graphBottomToContent;
+@property (nonatomic, strong) NSLayoutConstraint *graphTopToValue;
+@property (nonatomic, strong) NSLayoutConstraint *graphTopToContent;
 // Multi-entity graph support
 @property (nonatomic, copy) NSArray<NSDictionary *> *graphEntities; // Array of @{@"entityId", @"color", @"label"}
 // State timeline support: YES when all entities are state-based (binary_sensor, switch, etc.)
@@ -145,6 +147,10 @@ static NSArray<UIColor *> *sColorPalette;
     self.graphBottomToContent = [self.graphView.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor];
     self.graphBottomToContent.active = YES;
     self.graphBottomToStats.active = NO;
+    self.graphTopToValue = [self.graphView.topAnchor constraintEqualToAnchor:self.valueLabel.bottomAnchor constant:8];
+    self.graphTopToContent = [self.graphView.topAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:8];
+    self.graphTopToValue.active = YES;
+    self.graphTopToContent.active = NO;
 
     [NSLayoutConstraint activateConstraints:@[
         [self.nameLabel.topAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:pad],
@@ -162,7 +168,6 @@ static NSArray<UIColor *> *sColorPalette;
         [self.secondaryLabel.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-pad],
         [self.secondaryLabel.widthAnchor constraintLessThanOrEqualToConstant:140],
 
-        [self.graphView.topAnchor constraintEqualToAnchor:self.valueLabel.bottomAnchor constant:8],
         [self.graphView.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
         [self.graphView.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
 
@@ -199,6 +204,11 @@ static NSArray<UIColor *> *sColorPalette;
     self.showAverage = NO;
     self.hoursToShow = 0;
     self.contentView.layer.cornerRadius = 12.0;
+    self.nameLabel.hidden = NO;
+    self.valueLabel.hidden = NO;
+    self.unitLabel.hidden = NO;
+    self.graphTopToValue.active = YES;
+    self.graphTopToContent.active = NO;
 
     // Reset icon layout
     NSLayoutConstraint *toIcon = objc_getAssociatedObject(self, "nameLeadingToIcon");
@@ -224,6 +234,11 @@ static NSArray<UIColor *> *sColorPalette;
     BOOL unifiedThermostatGraph = [item.customProperties[@"thermostat_graph"] boolValue];
     self.contentView.layer.cornerRadius = unifiedThermostatGraph ? 0.0 : 12.0;
     self.contentView.backgroundColor = [HATheme cellBackgroundColor];
+    self.nameLabel.hidden = unifiedThermostatGraph;
+    self.valueLabel.hidden = unifiedThermostatGraph;
+    self.unitLabel.hidden = unifiedThermostatGraph;
+    self.graphTopToValue.active = !unifiedThermostatGraph;
+    self.graphTopToContent.active = unifiedThermostatGraph;
     self.currentEntityId = entity.entityId;
 
     self.nameLabel.text = [HAEntityDisplayHelper displayNameForEntity:entity configItem:item nameOverride:nil];

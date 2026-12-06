@@ -1013,7 +1013,7 @@ static NSDateFormatter *sCachedTimeFmt(void) {
     // Skip axis labels entirely on lightweight devices or when disabled
     if (!self.showAxisLabels || self.lightweight) return;
 
-    UIFont *axisFont = [UIFont systemFontOfSize:9];
+    UIFont *axisFont = [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
     UIColor *axisColor = [HATheme tertiaryTextColor];
     BOOL isTimeline = (self.timelineData.count > 0);
 
@@ -1079,7 +1079,7 @@ static NSDateFormatter *sCachedTimeFmt(void) {
                 }
 
                 // Value labels
-                NSUInteger valueCount = 5;
+                NSUInteger valueCount = 2;
                 for (NSUInteger i = 0; i < valueCount; i++) {
                     double fraction = (double)i / (double)(valueCount - 1);
                     double val = minVal + fraction * valRange;
@@ -1105,7 +1105,7 @@ static NSDateFormatter *sCachedTimeFmt(void) {
             BOOL useIntegers = (valRange > 10.0);
             NSString *fmt = useIntegers ? @"%.0f" : @"%.1f";
 
-            NSUInteger valueCount = 5;
+            NSUInteger valueCount = 2;
             for (NSUInteger i = 0; i < valueCount; i++) {
                 double fraction = (double)i / (double)(valueCount - 1);
                 double val = minVal + fraction * valRange;
@@ -1156,13 +1156,13 @@ static NSDateFormatter *sCachedTimeFmt(void) {
     NSDateFormatter *timeFmt = sCachedTimeFmt();
     if (timeRange > 604800) {
         // > 7 days
-        timeFmt.dateFormat = @"d/M HH:mm";
+        timeFmt.dateFormat = @"d/M H";
     } else if (timeRange > 86400) {
         // > 24 hours
         timeFmt.dateFormat = @"MMM d";
     } else {
         // <= 24 hours
-        timeFmt.dateFormat = @"HH:mm";
+        timeFmt.dateFormat = @"H";
     }
 
     NSUInteger timeCount = (timeRange > 86400) ? 4 : 5;
