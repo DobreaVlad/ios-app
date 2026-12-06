@@ -931,6 +931,7 @@
 		AC0114B00CCA51D09101847E /* testBinarySensorTile_default__dark_gradient@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 3A13A3D211E9FE3B060C6670 /* testBinarySensorTile_default__dark_gradient@2x.png */; };
 		AC2BA508C531BB4DD33A075F /* testMediaPlayerScFull__dark_gradient@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 9D471ACAE25D2D4E9E0147A4 /* testMediaPlayerScFull__dark_gradient@2x.png */; };
 		AC3C62FD875E10AC4ED4E60D /* HATileFeatureFactory.m in Sources */ = {isa = PBXBuildFile; fileRef = 15DE5DA38E3AACAFF81F542C /* HATileFeatureFactory.m */; };
+		B7E4A1C2D3F40516273849AB /* HATrendGraphFeatureView.m in Sources */ = {isa = PBXBuildFile; fileRef = C8F5B2D3E4A5162738495ABC /* HATrendGraphFeatureView.m */; };
 		AC4205A91FF23197798DB641 /* testSensorScMonetary__dark_gradient@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 574DA19196093151397E9DF3 /* testSensorScMonetary__dark_gradient@2x.png */; };
 		AC79EE2F196228ED2CE37001 /* HADashboardConfig.m in Sources */ = {isa = PBXBuildFile; fileRef = 6AC0969F929F4218C6D4AB08 /* HADashboardConfig.m */; };
 		AC908A70C894D314D8943A3B /* testScriptTile_showNameFalse__light@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = D5620701EFB4A3E6BA16492E /* testScriptTile_showNameFalse__light@2x.png */; };
@@ -1542,6 +1543,8 @@
 		15A9E9FFE39D2F4F4B26B432 /* testAlarmScNight__dark_gradient@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "testAlarmScNight__dark_gradient@2x.png"; sourceTree = "<group>"; };
 		15AB4B6F91AA78641C1DE4EB /* FBSnapshotTestController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = FBSnapshotTestController.h; sourceTree = "<group>"; };
 		15DE5DA38E3AACAFF81F542C /* HATileFeatureFactory.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = HATileFeatureFactory.m; sourceTree = "<group>"; };
+		C8F5B2D3E4A5162738495ABC /* HATrendGraphFeatureView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = HATrendGraphFeatureView.m; sourceTree = "<group>"; };
+		D9A6C3E4F5B61728394A5BCD /* HATrendGraphFeatureView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = HATrendGraphFeatureView.h; sourceTree = "<group>"; };
 		161546DD68D37995F3FADA80 /* testCoverTile_showNameFalse__dark_gradient@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "testCoverTile_showNameFalse__dark_gradient@2x.png"; sourceTree = "<group>"; };
 		168EC2137328C993A0F88385 /* HAEdgeCaseSnapshotTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = HAEdgeCaseSnapshotTests.m; sourceTree = "<group>"; };
 		168F0242A26F1867DB9EA4B3 /* testBinarySensorScMoisture__dark_gradient@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "testBinarySensorScMoisture__dark_gradient@2x.png"; sourceTree = "<group>"; };
@@ -3700,6 +3703,8 @@
 				8ECE14082DB7DD257B4089C2 /* HASliderFeatureView.m */,
 				729F4F1596FA859BBA6D48A6 /* HATileFeatureFactory.h */,
 				15DE5DA38E3AACAFF81F542C /* HATileFeatureFactory.m */,
+				D9A6C3E4F5B61728394A5BCD /* HATrendGraphFeatureView.h */,
+				C8F5B2D3E4A5162738495ABC /* HATrendGraphFeatureView.m */,
 				0748E302520675FD59AB5F3A /* HATileFeatureView.h */,
 				1AD4532D636FB82EBD82F3EC /* HATileFeatureView.m */,
 			);
@@ -6312,6 +6317,7 @@
 				AA529AC52F9A774EC1125A48 /* HAThermostatGaugeCell.m in Sources */,
 				B36BBDC2CAE40F40CB0BE22D /* HATileEntityCell.m in Sources */,
 				AC3C62FD875E10AC4ED4E60D /* HATileFeatureFactory.m in Sources */,
+				B7E4A1C2D3F40516273849AB /* HATrendGraphFeatureView.m in Sources */,
 				DCAC4020A457089A0E36C5E2 /* HATileFeatureView.m in Sources */,
 				094D4FB8138702CC7C120AB8 /* HATimerEntityCell.m in Sources */,
 				512C6BF05CB95C1193E1527C /* HAToastView.m in Sources */,
