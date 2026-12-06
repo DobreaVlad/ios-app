@@ -1662,7 +1662,7 @@ static UIColor *HAHeaterOrangeColor(void) {
     self.speedValueLabel.textAlignment = NSTextAlignmentCenter;
     self.speedValueLabel.font = [UIFont systemFontOfSize:20 weight:UIFontWeightSemibold];
     self.speedValueLabel.textColor = [HATheme primaryTextColor];
-    self.speedValueLabel.text = [NSString stringWithFormat:@"Speed %@", speedEntity.state ?: @"—"];
+    self.speedValueLabel.text = [NSString stringWithFormat:@"Level %@", speedEntity.state ?: @"—"];
     [self.speedStack addArrangedSubview:self.speedValueLabel];
     [self.speedStack addArrangedSubview:button(@"+", 1)];
 }
