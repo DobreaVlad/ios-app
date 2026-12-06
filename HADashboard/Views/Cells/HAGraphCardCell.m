@@ -239,11 +239,6 @@ static NSArray<UIColor *> *sColorPalette;
     self.unitLabel.hidden = unifiedThermostatGraph;
     self.graphTopToValue.active = !unifiedThermostatGraph;
     self.graphTopToContent.active = unifiedThermostatGraph;
-    if (unifiedThermostatGraph) {
-        UIColor *orange = [UIColor colorWithRed:242.0 / 255.0 green:130.0 / 255.0 blue:2.0 / 255.0 alpha:1.0];
-        self.graphView.lineColor = orange;
-        self.graphView.fillColor = [orange colorWithAlphaComponent:0.14];
-    }
     self.currentEntityId = entity.entityId;
 
     self.nameLabel.text = [HAEntityDisplayHelper displayNameForEntity:entity configItem:item nameOverride:nil];
@@ -270,6 +265,14 @@ static NSArray<UIColor *> *sColorPalette;
 
         // Set graph color based on entity type
         [self applyDefaultColorForUnit:unit];
+    }
+
+    // Apply the Vevor thermostat color after the unit-based default so it is
+    // not replaced by the generic temperature palette.
+    if (unifiedThermostatGraph) {
+        UIColor *orange = [UIColor colorWithRed:242.0 / 255.0 green:130.0 / 255.0 blue:2.0 / 255.0 alpha:1.0];
+        self.graphView.lineColor = orange;
+        self.graphView.fillColor = [orange colorWithAlphaComponent:0.14];
     }
 
     // Defer history fetch until cell is visible (beginLoading)
