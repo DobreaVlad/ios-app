@@ -595,7 +595,9 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     CGFloat externalModeArea = self.externalModeOptions.count > 0
         ? (kExternalModeRowHeight + kArcToModeGap)
         : 0.0;
-    CGFloat modeArea = kArcToModeGap + kModeBarHeight + kModeBarBottomPad + externalModeArea;
+    CGFloat modeArea = self.modeBar.hidden
+        ? (kArcToModeGap + kExternalModeRowHeight + kModeBarBottomPad)
+        : (kArcToModeGap + kModeBarHeight + kModeBarBottomPad + externalModeArea);
     CGFloat availH = cellH - modeArea;
     // The container fills full width, capped by available height and max size
     CGFloat container = MIN(cellW, MIN(availH, kMaxArcSquare));
@@ -1503,6 +1505,7 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
         [view removeFromSuperview];
     }
     if (!modeEntity || self.externalModeOptions.count == 0) {
+        self.modeBar.hidden = NO;
         self.extraModesStack.hidden = YES;
         self.modeBarBottomToExternal.active = NO;
         self.externalModeBottomToContent.active = NO;
@@ -1511,9 +1514,12 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
         return;
     }
 
+    // The climate HVAC row duplicates the Vevor controls. Hide it and place
+    // the fixed Auto/On/Off/Vacation row at the bottom of the card.
+    self.modeBar.hidden = YES;
     self.modeBarBottomToContent.active = NO;
+    self.modeBarBottomToExternal.active = NO;
     self.externalModeBottomToModeBar.active = NO;
-    self.modeBarBottomToExternal.active = YES;
     self.externalModeBottomToContent.active = YES;
 
     for (NSUInteger index = 0; index < self.externalModeOptions.count; index++) {
@@ -1850,6 +1856,7 @@ typedef NS_ENUM(NSInteger, HAGaugeFillDirection) {
     self.externalModeOptions = nil;
     self.externalModeServiceOptions = nil;
     self.externalModeCurrent = nil;
+    self.modeBar.hidden = NO;
     self.extraModesStack.hidden = YES;
     self.modeBarBottomToExternal.active = NO;
     self.externalModeBottomToContent.active = NO;
