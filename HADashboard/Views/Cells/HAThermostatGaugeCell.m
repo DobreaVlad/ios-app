@@ -560,7 +560,7 @@ static UIColor *HAHeaterOrangeColor(void) {
     self.modeBarBottomToExternal = [self.modeBar.bottomAnchor constraintEqualToAnchor:self.extraModesStack.topAnchor constant:-4.0];
     self.externalModeBottomToModeBar = [self.extraModesStack.bottomAnchor constraintEqualToAnchor:self.modeBar.topAnchor constant:-4.0];
     self.externalModeBottomToContent = [self.extraModesStack.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-kModeBarBottomPad];
-    self.externalModeBottomToSpeed = [self.extraModesStack.bottomAnchor constraintEqualToAnchor:self.speedStack.topAnchor constant:-6.0];
+    self.externalModeBottomToSpeed = [self.extraModesStack.bottomAnchor constraintEqualToAnchor:self.speedStack.topAnchor constant:0.0];
     self.speedBottomToContent = [self.speedStack.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-kModeBarBottomPad];
     self.modeBarBottomToContent.active = YES;
     self.modeBarBottomToExternal.active = NO;
@@ -621,7 +621,7 @@ static UIColor *HAHeaterOrangeColor(void) {
         ? (kExternalModeRowHeight + kArcToModeGap)
         : 0.0;
     CGFloat modeArea = self.modeBar.hidden
-        ? (kArcToModeGap + kExternalModeRowHeight + (self.speedStack.hidden ? 0.0 : 6.0 + 48.0) + kModeBarBottomPad)
+        ? (kArcToModeGap + kExternalModeRowHeight + (self.speedStack.hidden ? 0.0 : 48.0) + kModeBarBottomPad)
         : (kArcToModeGap + kModeBarHeight + kModeBarBottomPad + externalModeArea);
     CGFloat availH = cellH - modeArea;
     // The container fills full width, capped by available height and max size

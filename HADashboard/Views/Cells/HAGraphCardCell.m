@@ -11,6 +11,24 @@
 /// Default color palette for multi-entity graphs (matches HA web ordering)
 static NSArray<UIColor *> *sColorPalette;
 
+static UIColor *HAConfiguredThermostatGraphColor(NSDictionary *props) {
+    id value = props[@"graph_color"];
+    if ([value isKindOfClass:[NSString class]]) {
+        UIColor *color = [HATheme colorFromString:value];
+        if (color) return color;
+    }
+    if ([value isKindOfClass:[NSArray class]] && [value count] >= 3) {
+        CGFloat red = [value[0] doubleValue];
+        CGFloat green = [value[1] doubleValue];
+        CGFloat blue = [value[2] doubleValue];
+        if (red > 1.0 || green > 1.0 || blue > 1.0) {
+            red /= 255.0; green /= 255.0; blue /= 255.0;
+        }
+        return [UIColor colorWithRed:red green:green blue:blue alpha:1.0];
+    }
+    return [UIColor colorWithRed:242.0 / 255.0 green:130.0 / 255.0 blue:2.0 / 255.0 alpha:1.0];
+}
+
 @interface HAGraphCardCell ()
 @property (nonatomic, strong) UILabel *iconLabel;
 @property (nonatomic, strong) UILabel *nameLabel;
@@ -270,9 +288,9 @@ static NSArray<UIColor *> *sColorPalette;
     // Apply the Vevor thermostat color after the unit-based default so it is
     // not replaced by the generic temperature palette.
     if (unifiedThermostatGraph) {
-        UIColor *orange = [UIColor colorWithRed:242.0 / 255.0 green:130.0 / 255.0 blue:2.0 / 255.0 alpha:1.0];
-        self.graphView.lineColor = orange;
-        self.graphView.fillColor = [orange colorWithAlphaComponent:0.14];
+        UIColor *graphColor = HAConfiguredThermostatGraphColor(item.customProperties);
+        self.graphView.lineColor = graphColor;
+        self.graphView.fillColor = [graphColor colorWithAlphaComponent:0.14];
     }
 
     // Defer history fetch until cell is visible (beginLoading)
@@ -420,9 +438,9 @@ static NSArray<UIColor *> *sColorPalette;
         [self applyDefaultColorForUnit:primary.unitOfMeasurement ?: @""];
     }
     if (unifiedThermostatGraph) {
-        UIColor *orange = [UIColor colorWithRed:242.0 / 255.0 green:130.0 / 255.0 blue:2.0 / 255.0 alpha:1.0];
-        self.graphView.lineColor = orange;
-        self.graphView.fillColor = [orange colorWithAlphaComponent:0.14];
+        UIColor *graphColor = HAConfiguredThermostatGraphColor(props);
+        self.graphView.lineColor = graphColor;
+        self.graphView.fillColor = [graphColor colorWithAlphaComponent:0.14];
     }
 
     // Hours to show (history-graph cards may specify 72h, 168h, etc.)

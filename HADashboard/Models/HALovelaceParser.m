@@ -205,7 +205,8 @@ static NSDictionary *HACompatibleCard(NSDictionary *card) {
         if (graphEntity.length > 0) {
             [cards addObject:@{ @"type": @"sensor", @"entity": graphEntity,
                                @"graph": @"line", @"name": card[@"graph_title"] ?: @"Interior",
-                               @"hours_to_show": graphHours, @"thermostat_graph": @YES }];
+                               @"hours_to_show": graphHours, @"thermostat_graph": @YES,
+                               @"graph_color": card[@"graph_color"] ?: @[] }];
         }
         compatible[@"cards"] = [cards copy];
     } else if ([type isEqualToString:@"custom:power-flow-card-plus"]) {
@@ -1831,6 +1832,7 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
             // Thermostat: show_current_as_primary
             if (card[@"show_current_as_primary"]) props[@"show_current_as_primary"] = card[@"show_current_as_primary"];
             if (card[@"thermostat_graph"]) props[@"thermostat_graph"] = card[@"thermostat_graph"];
+            if (card[@"graph_color"]) props[@"graph_color"] = card[@"graph_color"];
 
             // Card-level icon override (tile, button, and other card types)
             if ([card[@"icon"] isKindOfClass:[NSString class]]) props[@"icon"] = card[@"icon"];
