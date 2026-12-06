@@ -197,17 +197,11 @@ static NSDictionary *HACompatibleCard(NSDictionary *card) {
             if (modeEntity.length > 0) thermostatCard[@"external_mode_entity"] = modeEntity;
             [cards addObject:[thermostatCard copy]];
         }
-        NSString *heater = entityForKey(@"heater");
-        if (heater.length > 0) [cards addObject:@{ @"type": @"tile", @"entity": heater, @"name": @"Heater", @"features": @[ @{ @"type": @"toggle" } ] }];
-        NSString *mode = entityForKey(@"mode");
-        if (mode.length > 0) [cards addObject:@{ @"type": @"tile", @"entity": mode, @"name": @"Mode" }];
-        NSString *setpoint = entityForKey(@"setpoint_entity");
-        if (setpoint.length > 0) [cards addObject:@{ @"type": @"tile", @"entity": setpoint, @"name": @"Setpoint" }];
         // Keep only the primary (Blynk) graph and place it after all controls.
         if (graphEntity.length > 0) {
             [cards addObject:@{ @"type": @"sensor", @"entity": graphEntity,
                                @"graph": @"line", @"name": card[@"graph_title"] ?: @"Interior",
-                               @"hours_to_show": graphHours }];
+                               @"hours_to_show": graphHours, @"thermostat_graph": @YES }];
         }
         compatible[@"cards"] = [cards copy];
     } else if ([type isEqualToString:@"custom:power-flow-card-plus"]) {

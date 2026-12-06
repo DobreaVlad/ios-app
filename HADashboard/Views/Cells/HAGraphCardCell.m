@@ -198,6 +198,7 @@ static NSArray<UIColor *> *sColorPalette;
     self.showExtrema = NO;
     self.showAverage = NO;
     self.hoursToShow = 0;
+    self.contentView.layer.cornerRadius = 12.0;
 
     // Reset icon layout
     NSLayoutConstraint *toIcon = objc_getAssociatedObject(self, "nameLeadingToIcon");
@@ -220,6 +221,9 @@ static NSArray<UIColor *> *sColorPalette;
 
 - (void)configureWithEntity:(HAEntity *)entity item:(HADashboardConfigItem *)item {
     if (!entity) return;
+    BOOL unifiedThermostatGraph = [item.customProperties[@"thermostat_graph"] boolValue];
+    self.contentView.layer.cornerRadius = unifiedThermostatGraph ? 0.0 : 12.0;
+    self.contentView.backgroundColor = [HATheme cellBackgroundColor];
     self.currentEntityId = entity.entityId;
 
     self.nameLabel.text = [HAEntityDisplayHelper displayNameForEntity:entity configItem:item nameOverride:nil];
