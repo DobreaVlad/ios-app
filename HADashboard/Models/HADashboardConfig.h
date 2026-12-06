@@ -11,6 +11,10 @@
 @property (nonatomic, assign) NSInteger columnSpan;  // defaults to 1
 @property (nonatomic, assign) NSInteger rowSpan;     // defaults to 1
 @property (nonatomic, copy) NSString *cardType;      // Lovelace card type (e.g. "entities", "thermostat")
+/// The complete Lovelace card dictionary received from Home Assistant. Custom
+/// card renderers use this to preserve options that the generic parser does not
+/// need to interpret.
+@property (nonatomic, copy) NSDictionary *rawCardConfig;
 /// For entities card items in columnar layout: the sub-section with entity IDs and title
 @property (nonatomic, strong) HADashboardConfigSection *entitiesSection;
 /// Custom properties from Lovelace card (dimensions, card_mod, etc.)

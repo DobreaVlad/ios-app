@@ -142,6 +142,18 @@ static NSDictionary *HACompatibleCard(NSDictionary *card) {
         // horizon-card defaults to the HA sun entity when no entity is given.
         // Render that entity natively so the card remains visible and useful.
         nativeType = @"entity";
+    } else if ([type isEqualToString:@"custom:thermostat-card"]) {
+        // Rebuild the dashboard's composite thermostat card from native cards.
+        // This keeps the climate controls and graph entities usable on legacy
+        // iOS without executing the custom card's JavaScript.
+        nativeType = @"vertical-stack";
+    } else if ([type isEqualToString:@"custom:power-flow-card-plus"] ||
+               [type isEqualToString:@"custom:home-energy-hub"]) {
+        // These JavaScript cards are diagram-heavy and cannot execute on the
+        // legacy iOS WebKit available to the iPad mini 3. Preserve their
+        // configured entities as an interactive native entities card so every
+        // source, load, battery, and diagnostic value remains available.
+        nativeType = @"entities";
     }
     if (!nativeType.length) return card;
 
@@ -169,6 +181,83 @@ static NSDictionary *HACompatibleCard(NSDictionary *card) {
         ![compatible[@"entity"] isKindOfClass:[NSString class]]) {
         compatible[@"entity"] = @"sun.sun";
         if (![compatible[@"name"] isKindOfClass:[NSString class]]) compatible[@"name"] = @"Sun";
+    }
+    if ([type isEqualToString:@"custom:thermostat-card"]) {
+        NSMutableArray *cards = [NSMutableArray array];
+        NSString *(^entityForKey)(NSString *) = ^NSString *(NSString *key) {
+            return HASafeDictStringOrNil(card, key);
+        };
+        NSString *graphEntity = entityForKey(@"graph_entity");
+        if (graphEntity.length == 0) graphEntity = entityForKey(@"main_temperature");
+        NSNumber *graphHours = [card[@"graph_hours"] isKindOfClass:[NSNumber class]] ? card[@"graph_hours"] : @6;
+        if (graphEntity.length > 0) {
+            [cards addObject:@{ @"type": @"sensor", @"entity": graphEntity,
+                               @"graph": @"line", @"name": card[@"graph_title"] ?: @"Interior",
+                               @"hours_to_show": graphHours }];
+        }
+        NSString *outsideEntity = entityForKey(@"outside_graph_entity");
+        if (outsideEntity.length > 0) {
+            [cards addObject:@{ @"type": @"sensor", @"entity": outsideEntity,
+                               @"graph": @"line", @"name": card[@"outside_graph_title"] ?: @"Outside",
+                               @"hours_to_show": graphHours }];
+        }
+        NSString *thermostat = entityForKey(@"thermostat");
+        if (thermostat.length > 0) [cards addObject:@{ @"type": @"thermostat", @"entity": thermostat }];
+        NSString *heater = entityForKey(@"heater");
+        if (heater.length > 0) [cards addObject:@{ @"type": @"tile", @"entity": heater, @"name": @"Heater", @"features": @[ @{ @"type": @"toggle" } ] }];
+        NSString *mode = entityForKey(@"mode");
+        if (mode.length > 0) [cards addObject:@{ @"type": @"tile", @"entity": mode, @"name": @"Mode" }];
+        NSString *setpoint = entityForKey(@"setpoint_entity");
+        if (setpoint.length > 0) [cards addObject:@{ @"type": @"tile", @"entity": setpoint, @"name": @"Setpoint" }];
+        compatible[@"cards"] = [cards copy];
+    } else if ([type isEqualToString:@"custom:power-flow-card-plus"]) {
+        NSDictionary *flowEntities = [card[@"entities"] isKindOfClass:[NSDictionary class]] ? card[@"entities"] : @{};
+        NSMutableArray *entries = [NSMutableArray array];
+        for (NSString *role in @[@"grid", @"solar", @"home", @"battery"]) {
+            NSDictionary *definition = [flowEntities[role] isKindOfClass:[NSDictionary class]] ? flowEntities[role] : nil;
+            NSString *entity = HASafeDictStringOrNil(definition, @"entity");
+            if (entity.length == 0) continue;
+            NSMutableDictionary *entry = [@{ @"entity": entity } mutableCopy];
+            if ([definition[@"name"] isKindOfClass:[NSString class]]) entry[@"name"] = definition[@"name"];
+            [entries addObject:entry];
+        }
+        NSArray *individual = [flowEntities[@"individual"] isKindOfClass:[NSArray class]] ? flowEntities[@"individual"] : @[];
+        for (NSDictionary *definition in individual) {
+            if (![definition isKindOfClass:[NSDictionary class]]) continue;
+            NSString *entity = HASafeDictStringOrNil(definition, @"entity");
+            if (entity.length == 0) continue;
+            NSMutableDictionary *entry = [@{ @"entity": entity } mutableCopy];
+            if ([definition[@"name"] isKindOfClass:[NSString class]]) entry[@"name"] = definition[@"name"];
+            [entries addObject:entry];
+        }
+        compatible[@"entities"] = [entries copy];
+    } else if ([type isEqualToString:@"custom:home-energy-hub"]) {
+        NSDictionary *energyEntities = [card[@"entities"] isKindOfClass:[NSDictionary class]] ? card[@"entities"] : @{};
+        NSArray *keys = @[@"solar_power", @"battery_power", @"grid_power", @"grid_voltage_l1",
+                          @"load_power", @"inverter_power", @"battery_soc", @"battery_voltage", @"battery_current"];
+        NSMutableArray *entries = [NSMutableArray array];
+        for (NSString *key in keys) {
+            NSString *entity = HASafeDictStringOrNil(energyEntities, key);
+            if (entity.length == 0) continue;
+            [entries addObject:@{ @"entity": entity, @"name": [key stringByReplacingOccurrencesOfString:@"_" withString:@" "] }];
+        }
+        NSArray *batteries = [card[@"batteries"] isKindOfClass:[NSArray class]] ? card[@"batteries"] : @[];
+        for (NSDictionary *battery in batteries) {
+            if (![battery isKindOfClass:[NSDictionary class]]) continue;
+            NSString *name = HASafeDictStringOrNil(battery, @"name");
+            for (NSString *key in @[@"soc", @"power", @"voltage", @"temperature"]) {
+                NSString *entity = HASafeDictStringOrNil(battery, key);
+                if (entity.length == 0) continue;
+                NSString *label = name.length > 0 ? [NSString stringWithFormat:@"%@ %@", name, key] : key;
+                [entries addObject:@{ @"entity": entity, @"name": label }];
+            }
+        }
+        NSArray *consumers = [card[@"consumers"] isKindOfClass:[NSArray class]] ? card[@"consumers"] : @[];
+        for (NSDictionary *consumer in consumers) {
+            NSString *entity = HASafeDictStringOrNil(consumer, @"power");
+            if (entity.length > 0) [entries addObject:@{ @"entity": entity, @"name": @"Consumer" }];
+        }
+        compatible[@"entities"] = [entries copy];
     }
     return [compatible copy];
 }
@@ -821,6 +910,16 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
               allItems:allItems
            nameContext:nameContext
               cardPath:cardPath];
+
+    // Keep the source card attached to every item produced by this call. A
+    // nested card processes its own dictionary first, so this only fills in
+    // items that did not already receive a more specific inner-card config.
+    // This lets custom renderers consume the complete Lovelace configuration
+    // without changing the existing normalized properties used by native cells.
+    for (NSInteger i = startItemCount; i < allItems.count; i++) {
+        HADashboardConfigItem *item = allItems[i];
+        if (!item.rawCardConfig) item.rawCardConfig = [card copy];
+    }
 
     [self _applyVisibilityOfCard:card
                       toSections:sections
@@ -1704,7 +1803,13 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
             } else if (cardName.length > 0) {
                 item.displayName = cardName;
             }
-            item.cardType = cardType;
+            // Use the closest native layout semantics for entity-oriented
+            // custom cards while keeping the original type in rawCardConfig
+            // and fallbackCardType for diagnostics.
+            NSString *renderCardType = cardType;
+            if ([cardType isEqualToString:@"custom:button-card"]) renderCardType = @"button";
+            else if ([cardType isEqualToString:@"custom:thermostat-card"]) renderCardType = @"thermostat";
+            item.cardType = renderCardType;
             // HA "sensor" card with graph: line → render as graph card
             if ([cardType isEqualToString:@"sensor"] && [card[@"graph"] isKindOfClass:[NSString class]]) {
                 item.cardType = @"graph";
@@ -2233,6 +2338,8 @@ static NSMutableSet<NSString *> *_HAUnsupportedCardLoggedTypes = nil;
     if ([cardType isEqualToString:@"custom:mushroom-chips-card"]) return YES;
     if ([cardType containsString:@"clock-weather"]) return YES;      // custom:clock-weather-card
     if ([cardType isEqualToString:@"custom:vevor-blynk-card"]) return YES;
+    if ([cardType isEqualToString:@"custom:power-flow-card-plus"] ||
+        [cardType isEqualToString:@"custom:home-energy-hub"]) return YES;
     return NO;
 }
 

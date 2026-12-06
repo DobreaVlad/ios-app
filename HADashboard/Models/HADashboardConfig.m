@@ -15,6 +15,7 @@
         _row         = HASafeDictInteger(dict, @"row", 0);
         _columnSpan  = HASafeDictInteger(dict, @"column_span", 1);
         _rowSpan     = HASafeDictInteger(dict, @"row_span", 1);
+        _rawCardConfig = dict[@"raw_card_config"];
     }
     return self;
 }

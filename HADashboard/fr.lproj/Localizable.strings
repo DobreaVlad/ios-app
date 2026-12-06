@@ -981,3 +981,9 @@
 "accessibility.media_player.unmute" = "Rétablir le son";
 "accessibility.media_player.shuffle" = "Lecture aléatoire";
 "accessibility.media_player.repeat" = "Répéter";
+
+/* Label for the custom dashboard background image setting. */
+"settings.background_image.title" = "Arrière-plan du tableau de bord";
+
+/* Button title for choosing a dashboard background image. */
+"settings.background_image.choose" = "Choisir une image";

@@ -24,7 +24,7 @@
 // NSUserDefaults keys for device integration
 static NSString *const kDeviceNameOverride    = @"ha_device_name_override";
 
-@interface HASettingsViewController ()
+@interface HASettingsViewController () <UIImagePickerControllerDelegate, UINavigationControllerDelegate>
 // Connection summary
 @property (nonatomic, strong) UIView *connectionRow;
 @property (nonatomic, strong) UILabel *connectionServerLabel;
@@ -50,6 +50,7 @@ static NSString *const kDeviceNameOverride    = @"ha_device_name_override";
 @property (nonatomic, strong) UITextField *hex2Field;
 @property (nonatomic, strong) UIView *gradientPreview;
 @property (nonatomic, strong) CAGradientLayer *previewGradientLayer;
+@property (nonatomic, strong) UIView *backgroundImageRow;
 
 // Language (app-chrome override; hidden until a second .lproj ships)
 @property (nonatomic, strong) UILabel *languageSectionHeader;
@@ -191,6 +192,29 @@ static NSString *const kDeviceNameOverride    = @"ha_device_name_override";
     [self.themeModeSegment addTarget:self action:@selector(themeModeChanged:) forControlEvents:UIControlEventValueChanged];
     self.themeModeSegment.translatesAutoresizingMaskIntoConstraints = NO;
     [self.themeStack addArrangedSubview:self.themeModeSegment];
+
+    self.backgroundImageRow = [[UIView alloc] init];
+    self.backgroundImageRow.translatesAutoresizingMaskIntoConstraints = NO;
+    UILabel *backgroundLabel = [[UILabel alloc] init];
+    backgroundLabel.text = HALocalizedString(@"settings.background_image.title", @"Label for the custom dashboard background image setting.");
+    backgroundLabel.font = [UIFont systemFontOfSize:16];
+    backgroundLabel.textColor = [HATheme primaryTextColor];
+    backgroundLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.backgroundImageRow addSubview:backgroundLabel];
+    UIButton *backgroundButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    [backgroundButton setTitle:HALocalizedString(@"settings.background_image.choose", @"Button title for choosing a dashboard background image.") forState:UIControlStateNormal];
+    [backgroundButton addTarget:self action:@selector(chooseBackgroundImage:) forControlEvents:UIControlEventTouchUpInside];
+    backgroundButton.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.backgroundImageRow addSubview:backgroundButton];
+    [NSLayoutConstraint activateConstraints:@[
+        [backgroundLabel.leadingAnchor constraintEqualToAnchor:self.backgroundImageRow.leadingAnchor],
+        [backgroundLabel.centerYAnchor constraintEqualToAnchor:self.backgroundImageRow.centerYAnchor],
+        [backgroundButton.leadingAnchor constraintGreaterThanOrEqualToAnchor:backgroundLabel.trailingAnchor constant:8],
+        [backgroundButton.trailingAnchor constraintEqualToAnchor:self.backgroundImageRow.trailingAnchor],
+        [backgroundButton.centerYAnchor constraintEqualToAnchor:self.backgroundImageRow.centerYAnchor],
+        [self.backgroundImageRow.heightAnchor constraintGreaterThanOrEqualToConstant:44]
+    ]];
+    [self.themeStack addArrangedSubview:self.backgroundImageRow];
 
     // Sun entity toggle (use HA sun.sun instead of system dark mode)
     UISwitch *sunSw = nil;
@@ -1543,6 +1567,28 @@ static NSString *const kDeviceNameOverride    = @"ha_device_name_override";
 }
 
 #pragma mark - Theme
+
+- (void)chooseBackgroundImage:(UIButton *)sender {
+    if (![UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypePhotoLibrary]) return;
+    UIImagePickerController *picker = [[UIImagePickerController alloc] init];
+    picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
+    picker.allowsEditing = YES;
+    picker.delegate = self;
+    [self presentViewController:picker animated:YES completion:nil];
+}
+
+- (void)imagePickerController:(UIImagePickerController *)picker
+       didFinishPickingImage:(UIImage *)image
+                 editingInfo:(NSDictionary *)editingInfo {
+    [picker dismissViewControllerAnimated:YES completion:^{
+        [HATheme setBackgroundImage:image];
+        [self refreshThemeColors];
+    }];
+}
+
+- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
+    [picker dismissViewControllerAnimated:YES completion:nil];
+}
 
 - (void)themeModeChanged:(UISegmentedControl *)sender {
     HAThemeMode mode = (HAThemeMode)sender.selectedSegmentIndex;

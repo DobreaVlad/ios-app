@@ -70,6 +70,8 @@ extern NSString *const HAThemeDidChangeNotification;
 
 // Backgrounds
 + (UIColor *)backgroundColor;
++ (UIImage *)backgroundImage;
++ (void)setBackgroundImage:(UIImage *)image;
 + (UIColor *)cellBackgroundColor;
 + (UIColor *)badgeBackgroundColor;
 + (UIColor *)cellBorderColor;

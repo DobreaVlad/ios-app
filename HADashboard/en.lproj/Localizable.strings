@@ -1009,3 +1009,9 @@
 
 /* Collapsed mode button in the humidifier cell, shown when no mode is set. Also used as the mode-picker action-sheet title. */
 "cell.humidifier.mode_button" = "Mode";
+
+/* Label for the custom dashboard background image setting. */
+"settings.background_image.title" = "Dashboard background";
+
+/* Button title for choosing a dashboard background image. */
+"settings.background_image.choose" = "Choose image";

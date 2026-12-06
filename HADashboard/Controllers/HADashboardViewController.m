@@ -82,6 +82,7 @@ static NSString * const kSectionHeaderReuseId = @"HASectionHeader";
 @property (nonatomic, strong) NSMutableSet<NSIndexPath *> *pendingReloadPaths;
 @property (nonatomic, strong) NSTimer *reloadCoalesceTimer;
 @property (nonatomic, strong) CAGradientLayer *backgroundGradient;
+@property (nonatomic, strong) UIImageView *backgroundImageView;
 @property (nonatomic, strong) HABottomSheetTransitioningDelegate *bottomSheetDelegate;
 @property (nonatomic, strong) UILongPressGestureRecognizer *longPressGesture;
 /// Heights last handed to the layout for items whose height depends on
@@ -117,6 +118,12 @@ static NSString * const kSectionHeaderReuseId = @"HASectionHeader";
     self.backgroundGradient.startPoint = CGPointMake(0, 0);
     self.backgroundGradient.endPoint = CGPointMake(1, 1);
     [self.view.layer insertSublayer:self.backgroundGradient atIndex:0];
+    self.backgroundImageView = [[UIImageView alloc] initWithFrame:self.view.bounds];
+    self.backgroundImageView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    self.backgroundImageView.contentMode = UIViewContentModeScaleAspectFill;
+    self.backgroundImageView.clipsToBounds = YES;
+    self.backgroundImageView.userInteractionEnabled = NO;
+    [self.view insertSubview:self.backgroundImageView atIndex:0];
     [self applyTheme];
 
     // Compact nav bar
@@ -383,8 +390,14 @@ static NSString * const kSectionHeaderReuseId = @"HASectionHeader";
 #pragma mark - Theme
 
 - (void)applyTheme {
+    UIImage *backgroundImage = [HATheme backgroundImage];
+    self.backgroundImageView.image = backgroundImage;
+    self.backgroundImageView.hidden = (backgroundImage == nil);
     BOOL isGradient = [HATheme isGradientEnabled];
-    if (isGradient) {
+    if (backgroundImage) {
+        self.view.backgroundColor = [UIColor blackColor];
+        self.backgroundGradient.hidden = YES;
+    } else if (isGradient) {
         self.view.backgroundColor = [HATheme effectiveDarkMode] ? [UIColor blackColor] : [UIColor whiteColor];
         NSArray<UIColor *> *colors = [HATheme gradientColors];
         NSMutableArray *cgColors = [NSMutableArray arrayWithCapacity:colors.count];

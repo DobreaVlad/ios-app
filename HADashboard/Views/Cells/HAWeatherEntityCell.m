@@ -9,11 +9,11 @@
 #import "HAWeatherHelper.h"
 
 /// Height for the top section: name + condition symbol + temp + details
-static const CGFloat kTopContentHeight = 90.0;
+static const CGFloat kTopContentHeight = 104.0;
 /// Gap between top content and forecast strip
-static const CGFloat kForecastGap = 6.0;
+static const CGFloat kForecastGap = 8.0;
 /// Height for the horizontal forecast strip.
-static const CGFloat kForecastRowHeight = 90.0;
+static const CGFloat kForecastRowHeight = 104.0;
 /// Bottom padding below forecast
 static const CGFloat kBottomPadding = 10.0;
 /// Number of forecast rows when forecast_slots isn't configured
@@ -117,21 +117,21 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
 
     // Large weather symbol
     self.conditionSymbol = [[UILabel alloc] init];
-    self.conditionSymbol.font = [UIFont systemFontOfSize:36];
+    self.conditionSymbol.font = [UIFont systemFontOfSize:42];
     self.conditionSymbol.textAlignment = NSTextAlignmentCenter;
     self.conditionSymbol.translatesAutoresizingMaskIntoConstraints = NO;
     [self.contentView addSubview:self.conditionSymbol];
 
     // Temperature
     self.tempLabel = [[UILabel alloc] init];
-    self.tempLabel.font = [UIFont monospacedDigitSystemFontOfSize:28 weight:UIFontWeightLight];
+    self.tempLabel.font = [UIFont monospacedDigitSystemFontOfSize:34 weight:UIFontWeightLight];
     self.tempLabel.textColor = [HATheme primaryTextColor];
     self.tempLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [self.contentView addSubview:self.tempLabel];
 
     // Details: humidity, wind, pressure
     self.detailsLabel = [[UILabel alloc] init];
-    self.detailsLabel.font = [UIFont systemFontOfSize:11];
+    self.detailsLabel.font = [UIFont systemFontOfSize:13];
     self.detailsLabel.textColor = [HATheme secondaryTextColor];
     self.detailsLabel.numberOfLines = 0;
     self.detailsLabel.textAlignment = NSTextAlignmentRight;
@@ -384,10 +384,10 @@ static void HAWeatherSectionsFromCustomProperties(NSDictionary *customProperties
 
     NSString *unit = [entity weatherTemperatureUnit] ?: @"°";
     NSString *tempFormat = self.roundTemperature ? @"%.0f%@" : @"%.1f%@";
-    UIFont *textFont = [UIFont systemFontOfSize:11];
-    UIFont *iconFont = [HAIconMapper mdiFontOfSize:14];
+    UIFont *textFont = [UIFont systemFontOfSize:14];
+    UIFont *iconFont = [HAIconMapper mdiFontOfSize:18];
     UIColor *textColor = [HATheme secondaryTextColor];
-    CGFloat rowHeight = 22.0;
+    CGFloat rowHeight = 25.0;
     CGFloat fullWidth = self.forecastContainer.bounds.size.width;
     if (fullWidth <= 0) fullWidth = 280;
     CGFloat slotWidth = fullWidth / MAX(actualRows, 1);

@@ -296,6 +296,21 @@ static NSString *const kLogbookCardCellId   = @"HALogbookCardCell";
     if ([cardType containsString:@"clock-weather"]) {
         return kClockWeatherCellId;
     }
+    // Custom cards that are entity-oriented can use the closest existing
+    // native renderer while retaining their complete raw configuration on the
+    // dashboard item for future card-specific adapters.
+    if ([cardType isEqualToString:@"custom:thermostat-card"] &&
+        [[entity domain] isEqualToString:@"climate"]) {
+        return kThermostatGaugeCellId;
+    }
+    if ([cardType isEqualToString:@"custom:weather-forecast-card"] ||
+        [cardType isEqualToString:@"custom:horizon-card"]) {
+        return kWeatherCellId;
+    }
+    if ([cardType isEqualToString:@"custom:button-card"] ||
+        [cardType isEqualToString:@"custom:bubble-card"]) {
+        return kTileCellId;
+    }
     if ([cardType isEqualToString:@"gauge"]) {
         return kGaugeCardCellId;
     }

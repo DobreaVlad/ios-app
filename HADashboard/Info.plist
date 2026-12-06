@@ -42,6 +42,8 @@
 	<string>Discover Home Assistant servers and host explicitly enabled camera and microphone streams for RTSP clients that connect to this device.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Allow HA Dashboard to include live audio in Local Camera Streams you enable.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose an image to use as the dashboard background.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>materialdesignicons-webfont.ttf</string>

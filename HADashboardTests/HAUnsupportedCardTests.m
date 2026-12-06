@@ -82,6 +82,49 @@
     XCTAssertNil([self firstUnsupportedItemIn:config]);
 }
 
+- (void)testCustomCard_preservesOriginalLovelaceConfiguration {
+    NSDictionary *card = @{
+        @"type": @"custom:bubble-card",
+        @"card_type": @"button",
+        @"entity": @"climate.air_conditioner",
+        @"styles": @".bubble-button-card { color: red; }"
+    };
+    HADashboardConfig *config = [self configForCards:@[card]];
+    HADashboardConfigItem *item = [self itemWithEntityId:@"climate.air_conditioner" in:config];
+
+    XCTAssertEqualObjects(item.rawCardConfig, card);
+    XCTAssertEqualObjects(item.rawCardConfig[@"styles"], @".bubble-button-card { color: red; }");
+}
+
+- (void)testButtonCard_usesNativeButtonLayoutWithFallbackMetadata {
+    HADashboardConfig *config = [self configForCards:@[@{
+        @"type": @"custom:button-card",
+        @"entity": @"switch.heater",
+        @"show_state": @NO
+    }]];
+    HADashboardConfigItem *item = [self itemWithEntityId:@"switch.heater" in:config];
+
+    XCTAssertEqualObjects(item.cardType, @"button");
+    XCTAssertEqualObjects(item.fallbackCardType, @"custom:button-card");
+}
+
+- (void)testThermostatCustomCard_expandsToNativeClimateAndSupportEntities {
+    HADashboardConfig *config = [self configForCards:@[@{
+        @"type": @"custom:thermostat-card",
+        @"graph_entity": @"sensor.indoor_temperature",
+        @"outside_graph_entity": @"sensor.outdoor_temperature",
+        @"thermostat": @"climate.heater",
+        @"heater": @"switch.heater",
+        @"mode": @"input_select.heater_mode",
+        @"setpoint_entity": @"number.heater_setpoint"
+    }]];
+
+    XCTAssertNil([self firstUnsupportedItemIn:config]);
+    XCTAssertNotNil([self itemWithEntityId:@"climate.heater" in:config]);
+    XCTAssertNotNil([self itemWithEntityId:@"sensor.outdoor_temperature" in:config]);
+    XCTAssertNotNil([self itemWithEntityId:@"number.heater_setpoint" in:config]);
+}
+
 - (void)testDashboardCompatibilityAliases_useNativeCardsAndPreserveLayout {
     HADashboardConfig *config = [self configForCards:@[
         @{@"type": @"custom:weather-forecast-card", @"entity": @"weather.home",
@@ -97,6 +140,33 @@
     XCTAssertEqualObjects(weather.cardType, @"weather-forecast");
     XCTAssertEqualObjects(gauge.cardType, @"gauge");
     XCTAssertNil([self firstUnsupportedItemIn:config]);
+}
+
+- (void)testEnergyCustomCards_preserveConfiguredEntitiesAsNativeEntitiesCard {
+    HADashboardConfig *config = [self configForCards:@[
+        @{
+            @"type": @"custom:power-flow-card-plus",
+            @"title": @"Energy",
+            @"entities": @{
+                @"solar": @{ @"entity": @"sensor.solar_power" },
+                @"battery": @{ @"entity": @"sensor.battery_power", @"name": @"Battery" },
+                @"individual": @[ @{ @"entity": @"sensor.heater_power", @"name": @"Heater" } ]
+            }
+        },
+        @{
+            @"type": @"custom:home-energy-hub",
+            @"entities": @{
+                @"battery_soc": @"sensor.battery_soc",
+                @"grid_power": @"sensor.grid_power"
+            },
+            @"batteries": @[ @{ @"name": @"BMS", @"voltage": @"sensor.bms_voltage" } ]
+        }
+    ]];
+
+    XCTAssertNil([self firstUnsupportedItemIn:config]);
+    XCTAssertEqualObjects([self itemWithEntityId:@"sensor.solar_power" in:config].cardType, @"entities");
+    XCTAssertEqualObjects([self itemWithEntityId:@"sensor.battery_soc" in:config].cardType, @"entities");
+    XCTAssertEqualObjects([self itemWithEntityId:@"sensor.bms_voltage" in:config].displayName, @"BMS voltage");
 }
 
 - (void)testPartiallySupportedCustomCard_mushroomChipsWithNoEntityChips_producesPlaceholder {
@@ -435,6 +505,8 @@
         @"custom:badge-card": @YES,
         @"custom:mushroom-chips-card": @YES,
         @"custom:clock-weather-card": @YES,
+        @"custom:power-flow-card-plus": @YES,
+        @"custom:home-energy-hub": @YES,
         // Unmapped -> NO
         @"custom:bubble-card": @NO,
         @"custom:mushroom-entity-card": @NO,

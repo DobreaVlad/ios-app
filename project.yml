@@ -53,6 +53,7 @@ targets:
         NSLocalNetworkUsageDescription: "Discover Home Assistant servers and host explicitly enabled camera and microphone streams for RTSP clients that connect to this device."
         NSCameraUsageDescription: "Allow HA Dashboard to stream live video to RTSP clients while Local Camera Stream is enabled."
         NSMicrophoneUsageDescription: "Allow HA Dashboard to include live audio in Local Camera Streams you enable."
+        NSPhotoLibraryUsageDescription: "Choose an image to use as the dashboard background."
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
           UISceneConfigurations:
