@@ -105,6 +105,7 @@ static NSString * const kSectionHeaderReuseId = @"HASectionHeader";
 @property (nonatomic, assign) BOOL screenshotScheduled;
 @property (nonatomic, strong) HAToastView *kioskToast;
 @property (nonatomic, strong) NSTimer *screenshotTriggerTimer;
+@property (nonatomic, strong) NSTimer *loadingTimeoutTimer;
 @end
 
 @implementation HADashboardViewController
@@ -753,6 +754,8 @@ static NSString * const kSectionHeaderReuseId = @"HASectionHeader";
 }
 
 - (void)showLoading:(BOOL)loading message:(NSString *)message {
+    [self.loadingTimeoutTimer invalidate];
+    self.loadingTimeoutTimer = nil;
     self.statusLabel.text = message;
     self.collectionView.hidden = loading;
 
@@ -780,6 +783,15 @@ static NSString * const kSectionHeaderReuseId = @"HASectionHeader";
         self.skeletonView.hidden = NO;
         self.skeletonView.alpha = 1.0;
         [self.skeletonView startAnimating];
+
+        // A failed REST/WebSocket request used to leave the iPad on a blank
+        // skeleton indefinitely.  Keep the loading state bounded so the user
+        // gets an actionable connection error instead of an unresponsive UI.
+        self.loadingTimeoutTimer = [NSTimer scheduledTimerWithTimeInterval:20.0
+                                                                      target:self
+                                                                    selector:@selector(loadingTimeoutFired:)
+                                                                    userInfo:nil
+                                                                     repeats:NO];
     } else {
         self.statusLabel.hidden = YES;
         [self.spinner stopAnimating];
@@ -794,6 +806,16 @@ static NSString * const kSectionHeaderReuseId = @"HASectionHeader";
             }];
         }
     }
+}
+
+- (void)loadingTimeoutFired:(NSTimer *)timer {
+    if (self.statesLoaded || self.lovelaceFetchDone) return;
+    [self.skeletonView stopAnimating];
+    self.skeletonView.hidden = YES;
+    self.collectionView.hidden = YES;
+    self.statusLabel.text = @"Unable to load dashboard. Check Home Assistant connection.";
+    self.statusLabel.textColor = [UIColor grayColor];
+    self.statusLabel.hidden = NO;
 }
 
 #pragma mark - Section Helpers
